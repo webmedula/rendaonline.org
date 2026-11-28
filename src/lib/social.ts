@@ -293,7 +293,9 @@ export async function getSocialItems(): Promise<SocialItem[]> {
       cta: 'Leia o guia completo',
       gancho: d.title,
       texto: d.description,
-      hashtags: TAGS_CATEGORIA[d.category],
+      hashtags: d.tags.some((t) => ['trabalho online', 'renda extra', 'freelancer', 'treinar ia'].includes(t.toLowerCase()))
+        ? TAGS_TRABALHO
+        : TAGS_CATEGORIA[d.category],
       data: d.pubDate.toISOString(),
       prioridade: 20,
       repetir: true,

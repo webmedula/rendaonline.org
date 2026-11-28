@@ -92,6 +92,18 @@ async function main() {
     pageId = me.id;
     igId = me.instagram_business_account?.id;
     log(`Página: ${me.name} (${pageId}). Instagram: ${igId ? '@' + me.instagram_business_account.username : 'não ligado à Página'}.`);
+    // O próprio token diz quando expira e quais permissões tem.
+    try {
+      const dbg = (await graph('debug_token', { input_token: TOKEN })).data || {};
+      const exp = dbg.expires_at ? new Date(dbg.expires_at * 1000).toISOString().slice(0, 10) : 'nunca';
+      const precisa = ['pages_manage_posts', 'pages_read_engagement', 'instagram_basic', 'instagram_content_publish'];
+      const faltam = precisa.filter((p) => !(dbg.scopes || []).includes(p));
+      log(`Token: tipo ${dbg.type || '?'}, expira ${exp}. Permissões faltando: ${faltam.length ? faltam.join(', ') : 'nenhuma'}.`);
+      if (dbg.expires_at) console.log(`::warning::O token expira em ${exp}. Gere um token de Página que não expira.`);
+      if (faltam.length) console.log(`::warning::Faltam permissões no token: ${faltam.join(', ')}`);
+    } catch (e) {
+      log(`Token: não consegui conferir a validade (${e.message}).`);
+    }
   }
 
   let falhas = 0;
