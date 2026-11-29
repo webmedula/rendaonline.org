@@ -33,6 +33,9 @@ export interface SocialItem {
   prioridade: number;
   /** Pode voltar a ser postado depois de um tempo. */
   repetir: boolean;
+  /** Só artigos: categoria e tags, usadas para escolher a pasta do Pinterest. */
+  categoria?: string;
+  tags?: string[];
   /** false = só gera a imagem de compartilhamento (og), fora da fila do robô e do Pinterest. */
   fila?: boolean;
 }
@@ -299,6 +302,8 @@ export async function getSocialItems(): Promise<SocialItem[]> {
       data: d.pubDate.toISOString(),
       prioridade: 20,
       repetir: true,
+      categoria: d.category,
+      tags: d.tags.map((t) => t.toLowerCase()),
     });
   }
 
@@ -381,4 +386,30 @@ export function legendas(i: SocialItem) {
     tags.slice(0, 10).join(' '),
   ].join('\n');
   return { facebook, instagram };
+}
+
+// Pastas (boards) do Pinterest: cada uma tem o seu feed em /pinterest/<slug>.xml
+// e cada conteúdo cai em exatamente uma pasta.
+export const QUADROS = {
+  calculadoras: 'Calculadoras trabalhistas e financeiras',
+  financas: 'Finanças pessoais e direitos do trabalhador',
+  trabalho: 'Trabalho online e renda extra',
+  ia: 'Inteligência artificial e ferramentas',
+  negocios: 'Sites e automação para pequenos negócios',
+} as const;
+export type Quadro = keyof typeof QUADROS;
+
+const TAGS_QUADRO_TRABALHO = ['trabalho online', 'renda extra', 'freelancer', 'treinar ia', 'curriculo', 'emprego'];
+
+export function quadroDe(i: SocialItem): Quadro {
+  if (i.tipo === 'ferramenta' || ['ferramentas', 'taxas-de-juros'].includes(i.id)) return 'calculadoras';
+  if (i.tipo === 'plataforma' || ['trabalho-online', 'quiz-renda-extra', 'mentoria'].includes(i.id)) return 'trabalho';
+  if (i.id === '50-prompts-ia') return 'ia';
+  if (i.tipo === 'pagina') return 'negocios';
+  const tags = i.tags ?? [];
+  if (tags.some((t) => TAGS_QUADRO_TRABALHO.includes(t))) return 'trabalho';
+  if (i.categoria === 'dinheiro') return 'financas';
+  if (i.categoria === 'ia-conteudo' || i.categoria === 'ferramentas') return 'ia';
+  if (i.categoria === 'automacao') return tags.some((t) => ['vps', 'cyberpanel', 'wordpress'].includes(t)) ? 'negocios' : 'ia';
+  return 'negocios'; // criar-site, ia-empresas
 }

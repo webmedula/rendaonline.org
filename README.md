@@ -61,7 +61,7 @@ Cada artigo, calculadora, página de destaque e review de plataforma vira post s
 | `/social/<id>/pinterest.jpg` | Imagem vertical 1000x1500 (Pinterest) |
 | `/social/<id>/og.jpg` | Imagem 1200x630 que aparece ao compartilhar o link (WhatsApp, Facebook) |
 | `/social/fila.json` | Fila com legendas prontas, lida pelo robô |
-| `/pinterest.xml` | Feed que o Pinterest lê sozinho (publicação automática por RSS) |
+| `/pinterest/<pasta>.xml` | Um feed por pasta do Pinterest (calculadoras, financas, trabalho, ia, negocios). A pasta de cada conteúdo é decidida por `quadroDe()` em `src/lib/social.ts`. `/pinterest.xml` ficou vazio de propósito |
 | `/links/` | Página do link da bio do Instagram |
 
 O workflow `.github/workflows/redes-sociais.yml` roda 4 vezes ao dia e posta 1 conteúdo no Facebook e no Instagram pela API oficial da Meta. Artigo novo passa na frente; depois vem a fila por prioridade, e o que já foi postado volta a circular depois de 30 dias. O que já saiu fica registrado em `social/publicados.json`.
