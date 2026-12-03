@@ -4,17 +4,51 @@ import sitemap from '@astrojs/sitemap';
 import { redirectsRedes } from './redirects-redes.mjs';
 import { linksCurtos } from './links-curtos.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
-// Data da última atualização de cada artigo (updatedDate ou pubDate) para o <lastmod> do sitemap.
-// Ajuda o Google a saber o que é novo e priorizar o rastreamento.
+// Data da última atualização de cada página para o <lastmod> do sitemap.
+// Bing e Google usam isso para saber o que é novo/atualizado e priorizar o rastreamento.
+// Artigos: updatedDate ou pubDate. Demais páginas: data do último commit do arquivo
+// (o deploy faz checkout com histórico completo para isso funcionar).
+const SITE = 'https://rendaonline.org';
 const lastmodPorUrl = new Map();
 for (const f of readdirSync('./src/content/blog')) {
   if (!f.endsWith('.md')) continue;
   const fm = readFileSync(`./src/content/blog/${f}`, 'utf8').split('---')[1] ?? '';
   const data = (fm.match(/^updatedDate:\s*(\S+)/m) ?? fm.match(/^pubDate:\s*(\S+)/m))?.[1];
-  if (data) lastmodPorUrl.set(`https://rendaonline.org/${f.replace(/\.md$/, '')}/`, new Date(data).toISOString());
+  if (data) lastmodPorUrl.set(`${SITE}/${f.replace(/\.md$/, '')}/`, new Date(data).toISOString());
 }
 const ultimaData = [...lastmodPorUrl.values()].sort().at(-1);
+
+function dataGit(...arquivos) {
+  try {
+    const d = execFileSync('git', ['log', '-1', '--format=%cI', '--', ...arquivos], { encoding: 'utf8' }).trim();
+    return d ? new Date(d).toISOString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+// Reviews de plataformas: o mais recente entre o texto e o modelo da página.
+for (const f of readdirSync('./src/content/plataformas')) {
+  if (!f.endsWith('.md')) continue;
+  const d = dataGit(`src/content/plataformas/${f}`, 'src/pages/trabalho-online/[slug].astro');
+  if (d) lastmodPorUrl.set(`${SITE}/trabalho-online/${f.replace(/\.md$/, '')}/`, d);
+}
+// Páginas .astro fixas (ferramentas, páginas de venda, institucionais).
+function varrerPaginas(dir, prefixo) {
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+    if (ent.isDirectory()) {
+      if (!ent.name.startsWith('[')) varrerPaginas(`${dir}/${ent.name}`, `${prefixo}${ent.name}/`);
+      continue;
+    }
+    if (!ent.name.endsWith('.astro') || ent.name.startsWith('[')) continue;
+    const nome = ent.name.replace(/\.astro$/, '');
+    const url = nome === 'index' ? `${SITE}${prefixo}` : `${SITE}${prefixo}${nome}/`;
+    const d = dataGit(`${dir}/${ent.name}`);
+    if (d && !lastmodPorUrl.has(url)) lastmodPorUrl.set(url, d);
+  }
+}
+varrerPaginas('./src/pages', '/');
 
 // https://astro.build/config
 export default defineConfig({
@@ -34,10 +68,10 @@ export default defineConfig({
         !page.includes('/quiz-renda-extra/resultado/') &&
         !page.endsWith('/links/'),
       serialize(item) {
-        const lastmod = lastmodPorUrl.get(item.url);
-        if (lastmod) item.lastmod = lastmod;
         // Páginas que listam artigos mudam sempre que sai um artigo novo.
-        else if (item.url === 'https://rendaonline.org/' || item.url.endsWith('/blog/') || item.url.includes('/categoria/')) item.lastmod = ultimaData;
+        const listagem = item.url === `${SITE}/` || item.url.endsWith('/blog/') || item.url.includes('/categoria/');
+        const lastmod = listagem ? [lastmodPorUrl.get(item.url), ultimaData].filter(Boolean).sort().at(-1) : lastmodPorUrl.get(item.url);
+        if (lastmod) item.lastmod = lastmod;
         return item;
       },
     }),

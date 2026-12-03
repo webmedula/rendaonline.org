@@ -1,6 +1,7 @@
 ---
 import { SITE_TITLE, SITE_URL, TWITTER_HANDLE, ADSENSE_CLIENT, SOCIAL } from '../consts';
 import '../styles/global.css';
+import { tituloCurto } from '../lib/titulo';
 
 interface Props {
   title: string;
@@ -35,6 +36,7 @@ const orgLd = {
   sameAs: Object.values(SOCIAL),
 };
 const fullTitle = title === SITE_TITLE ? title : `${title} - ${SITE_TITLE}`;
+const seoTitle = tituloCurto(title, SITE_TITLE);
 ---
 
 <meta charset="utf-8" />
@@ -49,8 +51,8 @@ const fullTitle = title === SITE_TITLE ? title : `${title} - ${SITE_TITLE}`;
 <link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={new URL('rss.xml', Astro.site)} />
 <meta name="generator" content={Astro.generator} />
 
-<title>{fullTitle}</title>
-<meta name="title" content={fullTitle} />
+<title>{seoTitle}</title>
+<meta name="title" content={seoTitle} />
 <meta name="description" content={description} />
 <link rel="canonical" href={canonicalURL} />
 {noindex ? <meta name="robots" content="noindex, follow" /> : <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />}
