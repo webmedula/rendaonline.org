@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # histórico completo: o sitemap usa a data do último commit de cada página
 
       - uses: actions/setup-node@v4
         with:
@@ -29,6 +31,10 @@ jobs:
           echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -p "${{ secrets.VPS_PORT || 22 }}" -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Listar páginas novas/alteradas para o IndexNow
+        continue-on-error: true
+        run: node scripts/indexnow.mjs preparar "$RUNNER_TEMP/indexnow.txt"
 
       - name: Enviar arquivos (rsync)
         run: |
@@ -47,8 +53,5 @@ jobs:
       - name: Avisar Bing e outros buscadores (IndexNow)
         continue-on-error: true
         run: |
-          KEY=59ab20ffd8884543b609c188ca5a4f59
-          urls=$(find dist -name 'sitemap-*.xml' ! -name 'sitemap-index.xml' -exec grep -oh '<loc>[^<]*</loc>' {} + | sed 's/<\/\?loc>//g' | head -10000)
-          json=$(printf '%s\n' $urls | python3 -c "import json,sys; u=[l.strip() for l in sys.stdin if l.strip()]; print(json.dumps({'host':'rendaonline.org','key':'$KEY','keyLocation':'https://rendaonline.org/$KEY.txt','urlList':u}))")
-          echo "Enviando $(printf '%s\n' $urls | wc -l) URLs"
-          curl -s -o /dev/null -w "IndexNow: HTTP %{http_code}\n" -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json; charset=utf-8' -d "$json"
+          sleep 5
+          node scripts/indexnow.mjs enviar "$RUNNER_TEMP/indexnow.txt"
