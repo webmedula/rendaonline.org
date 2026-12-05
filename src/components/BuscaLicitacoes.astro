@@ -156,7 +156,7 @@ const ATALHOS = ['material de limpeza', 'material de escritório', 'gêneros ali
   const CAMPOS = ['q', 'uf', 'mun', 'mod', 'vmax'];
 
   const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-  const brl = (v: number | null) => (v ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'não informado');
+  const brl = (v: number | null) => (v && v >= 1 ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'não informado');
   // O PNCP manda as datas no horário de Brasília, sem fuso.
   const dataBR = (s: string | null) => (s ? new Date(s + '-03:00') : null);
 
