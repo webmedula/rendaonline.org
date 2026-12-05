@@ -10,6 +10,13 @@ RewriteRule ^(.*)$ https://rendaonline.org/$1 [R=301,L]
 RewriteCond %{HTTPS} !=on
 RewriteRule ^(.*)$ https://rendaonline.org/$1 [R=301,L]
 
+# --- Robôs que só consomem o servidor e inflam as visitas (403) ---
+# Buscadores (Google, Bing, Apple, DuckDuckGo, Yandex) e o robô do AdSense (Mediapartners-Google) continuam liberados.
+RewriteCond %{HTTP_USER_AGENT} ^$ [OR]
+RewriteCond %{HTTP_USER_AGENT} (HeadlessChrome|PhantomJS|python-requests|python-urllib|aiohttp|Go-http-client|libwww-perl|Scrapy|okhttp|node-fetch|axios/) [NC,OR]
+RewriteCond %{HTTP_USER_AGENT} (Bytespider|PetalBot|MJ12bot|DotBot|BLEXBot|SemrushBot|AhrefsBot|DataForSeoBot|serpstatbot|SeekportBot|Barkrowler|MegaIndex|Sogou|ZoominfoBot|ImagesiftBot|Scrapy|zgrab|masscan) [NC]
+RewriteRule ^ - [F,L]
+
 # --- Redirecionamentos de URLs antigas do WordPress ---
 # Posts antigos mantidos continuam na mesma URL e não precisam de linha aqui.
 RewriteRule ^category/marketing-de-afiliados/?$ /categoria/criar-site/ [R=301,L]
