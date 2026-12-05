@@ -9,7 +9,7 @@ const PNCP = 'https://pncp.gov.br/api/consulta/v1/contratacoes/proposta';
 const ORIGENS = ['https://rendaonline.org', 'https://www.rendaonline.org', 'http://localhost:4321'];
 const DIAS_A_FRENTE = 90; // editais com propostas encerrando nos próximos 90 dias
 const PAGINAS_POR_RODADA = 4; // o plano grátis tem 10 ms de CPU por execução
-const PARALELO = 2;
+const PARALELO = 4;
 const TAM_PAGINA = 50;
 const POR_PAGINA_BUSCA = 30;
 const DISPENSA = 8;
@@ -141,18 +141,27 @@ async function salvar(db, itens) {
  * Cada execução avança um "cursor": o geral (todas as modalidades) ou o de dispensas
  * (que roda com mais frequência porque é o foco do público MEI).
  */
+async function travar(db, chave) {
+  const r = await db
+    .prepare("INSERT INTO estado (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor WHERE CAST(json_extract(estado.valor, '$.ate') AS INTEGER) < ?")
+    .bind('trava:' + chave, JSON.stringify({ ate: Date.now() + 170e3 }), Date.now())
+    .run();
+  return r.meta.changes > 0;
+}
+
 async function coletar(env, quando) {
   const db = env.DB;
-  const minuto = new Date(quando).getUTCMinutes();
-  const chave = minuto % 2 === 0 ? 'cursor:todos' : 'cursor:dispensa';
+  // Um minuto em cada três começa pelas dispensas; se o cursor preferido já estiver rodando, pega o outro.
+  const ordem = new Date(quando).getUTCMinutes() % 3 === 0 ? ['cursor:dispensa', 'cursor:todos'] : ['cursor:todos', 'cursor:dispensa'];
+  let chave = null;
+  for (const c of ordem) {
+    if (await travar(db, c)) {
+      chave = c;
+      break;
+    }
+  }
+  if (!chave) return { pulou: 'coletas em andamento' };
   const mod = chave === 'cursor:dispensa' ? DISPENSA : null;
-
-  // trava simples para duas execuções não lerem as mesmas páginas
-  const trava = await db
-    .prepare("INSERT INTO estado (chave, valor) VALUES ('trava', ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor WHERE CAST(json_extract(estado.valor, '$.ate') AS INTEGER) < ?")
-    .bind(JSON.stringify({ ate: Date.now() + 110e3 }), Date.now())
-    .run();
-  if (!trava.meta.changes) return { pulou: 'outra coleta em andamento' };
 
   const cur = await lerEstado(db, chave, { proxima: 1, total: 0, voltas: 0, inicio: null, dataFinal: null });
   if (cur.proxima === 1 || !cur.dataFinal) {
@@ -189,7 +198,7 @@ async function coletar(env, quando) {
   while (feitas.has(p)) p++;
   cur.proxima = p;
   cur.ultimaRodada = new Date().toISOString();
-  if (erro) cur.ultimoErro = { em: cur.ultimaRodada, erro };
+  if (erro) cur.ultimoErro = { em: cur.ultimaRodada, pagina: cur.proxima, erro };
 
   const ops = [];
   if (cur.total === 0 || cur.proxima > cur.total) {
@@ -201,10 +210,12 @@ async function coletar(env, quando) {
     ops.push(db.prepare("DELETE FROM limites WHERE chave < ?").bind('rl:' + new Date(Date.now() - 2 * 3600e3).toISOString().slice(0, 13)));
   }
   ops.push(gravarEstado(db, chave, cur));
-  ops.push(db.prepare("UPDATE estado SET valor = ? WHERE chave = 'trava'").bind(JSON.stringify({ ate: 0 })));
+  ops.push(db.prepare('UPDATE estado SET valor = ? WHERE chave = ?').bind(JSON.stringify({ ate: 0 }), 'trava:' + chave));
   await db.batch(ops);
 
-  if (chave === 'cursor:todos' && cur.proxima === 1) {
+  // contagem para a página (no máximo uma vez por hora: COUNT lê a tabela toda)
+  const t = cur.proxima === 1 ? await lerEstado(db, 'total', null) : { em: new Date().toISOString() };
+  if (!t || Date.now() - Date.parse(t.em) > 3600e3) {
     const c = await db.prepare('SELECT COUNT(*) AS n FROM editais').first();
     await gravarEstado(db, 'total', { n: c.n, em: new Date().toISOString() }).run();
   }
