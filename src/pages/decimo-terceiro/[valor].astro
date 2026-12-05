@@ -1,0 +1,152 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE_URL } from '../../consts';
+import { ANO_TABELAS, ATUALIZADO_EM, DEDUCAO_DEPENDENTE, REDUTOR_LIMITE_ISENCAO, brl, pct, r2, decimoTerceiro, salarioLiquido } from '../../lib/calc';
+import { VALORES_SALARIO, slugValor } from '../../lib/valores.mjs';
+
+export function getStaticPaths() {
+  return VALORES_SALARIO.map((v) => ({ params: { valor: slugValor(v) }, props: { v } }));
+}
+
+const { v } = Astro.props as { v: number };
+const t = decimoTerceiro(v, 12);
+const mensal = salarioLiquido(v);
+const valorTxt = brl(v).replace(',00', '');
+const desc13 = r2(t.inss + t.ir.imposto);
+const diferencaMensal = r2(t.liquido - mensal.liquido);
+
+const meses = [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((m) => ({ m, r: decimoTerceiro(v, m) }));
+const comDep = [0, 1, 2].map((d) => ({ d, r: decimoTerceiro(v, 12, 0, d) }));
+const depFaz = comDep[2].r.liquido !== comDep[0].r.liquido;
+
+const i = VALORES_SALARIO.indexOf(v);
+const vizinhos = VALORES_SALARIO.slice(Math.max(0, i - 3), i + 4).map((x) => ({ x, r: decimoTerceiro(x, 12) }));
+
+let irTexto: string;
+if (t.ir.imposto === 0 && t.ir.impostoTabela === 0) irTexto = `Com 13º de ${valorTxt}, a base do IR fica na faixa isenta: não há imposto.`;
+else if (t.ir.imposto === 0) irTexto = `Pela tabela o IR do 13º seria ${brl(t.ir.impostoTabela)}, mas a redução para rendimentos até ${brl(REDUTOR_LIMITE_ISENCAO)} zera o imposto. Só o INSS é descontado.`;
+else irTexto = `O 13º é tributado sozinho (tributação exclusiva), sem somar ao salário de dezembro e sem o desconto simplificado. Base de ${brl(t.ir.base)} (13º menos INSS), alíquota de ${pct(t.ir.aliquota, 1)}${t.ir.reducao > 0 ? `, redução de ${brl(t.ir.reducao)}` : ''}: ${brl(t.ir.imposto)} de IR.`;
+
+const titulo = `13º salário de ${valorTxt}: 1ª e 2ª parcela em ${ANO_TABELAS}`;
+const descricao = `13º de ${valorTxt}: 1ª parcela de ${brl(t.primeira)} e 2ª de ${brl(t.segunda)}, total líquido de ${brl(t.liquido)} em ${ANO_TABELAS}. Veja INSS, IR e o valor proporcional por meses trabalhados.`;
+const url = `${SITE_URL}/decimo-terceiro/${slugValor(v)}/`;
+
+const faq = [
+  { q: `Quanto é a primeira parcela do 13º de ${valorTxt}?`, a: `${brl(t.primeira)}, que é metade do valor bruto, sem descontos. Ela deve ser paga até 30 de novembro.` },
+  { q: `Quanto é a segunda parcela do 13º de ${valorTxt}?`, a: `${brl(t.segunda)}, já com ${brl(t.inss)} de INSS e ${brl(t.ir.imposto)} de IR descontados (sem dependentes). Ela deve ser paga até 20 de dezembro.` },
+  { q: `Quanto é o 13º proporcional de ${valorTxt} com 6 meses de trabalho?`, a: `${brl(meses[6].r.bruto)} brutos e ${brl(meses[6].r.liquido)} líquidos, divididos em ${brl(meses[6].r.primeira)} na 1ª parcela e ${brl(meses[6].r.segunda)} na 2ª.` },
+];
+
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: '13º salário por valor', item: `${SITE_URL}/decimo-terceiro/` },
+      { '@type': 'ListItem', position: 3, name: `13º de ${valorTxt}`, item: url },
+    ],
+  },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+
+<BaseLayout title={titulo} description={descricao} image="/social/calculadora-decimo-terceiro/og.jpg">
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld)} />
+  <div class="tool-head">
+    <nav class="breadcrumb" aria-label="Você está em">
+      <a href="/">Início</a> › <a href="/decimo-terceiro/">13º salário por valor</a> › {valorTxt}
+    </nav>
+    <h1>13º salário de {valorTxt} em {ANO_TABELAS}</h1>
+    <p class="small muted">Tabelas oficiais de {ANO_TABELAS} · atualizado em {ATUALIZADO_EM}</p>
+  </div>
+
+  <div class="result-hero">
+    <p>13º líquido de quem ganha {valorTxt} e trabalhou o ano todo</p>
+    <strong>{brl(t.liquido)}</strong>
+    <p>1ª parcela {brl(t.primeira)} (até 30/11) · 2ª parcela {brl(t.segunda)} (até 20/12)</p>
+  </div>
+
+  <article class="prose">
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td>13º bruto (12 meses)</td><td>{brl(t.bruto)}</td></tr>
+          <tr><td>1ª parcela, sem descontos</td><td>{brl(t.primeira)}</td></tr>
+          <tr><td>INSS do 13º</td><td>−&nbsp;{brl(t.inss)}</td></tr>
+          <tr><td>Imposto de Renda do 13º</td><td>−&nbsp;{brl(t.ir.imposto)}</td></tr>
+          <tr><td>2ª parcela</td><td>{brl(t.segunda)}</td></tr>
+          <tr><td><strong>13º líquido total</strong></td><td><strong>{brl(t.liquido)}</strong></td></tr>
+          <tr><td>FGTS sobre o 13º (pago pela empresa)</td><td>{brl(t.fgts)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Por que a 2ª parcela é menor</h2>
+    <p>
+      A 1ª parcela é só metade do bruto. Todos os descontos do 13º, {brl(desc13)} no total, saem de uma vez na 2ª parcela, por isso ela
+      fica em {brl(t.segunda)}{t.segunda < t.primeira ? `, ${brl(r2(t.primeira - t.segunda))} a menos que a primeira` : ''}.
+    </p>
+    <p>{irTexto}</p>
+    {diferencaMensal !== 0 && (
+      <p>
+        Repare que o 13º líquido ({brl(t.liquido)}) {diferencaMensal > 0 ? 'fica acima' : 'fica abaixo'} do salário líquido mensal de {brl(mensal.liquido)}.
+        {diferencaMensal > 0
+          ? ' Isso acontece porque o 13º não pode usar o desconto simplificado nem soma com o salário, e a conta do IR muda.'
+          : ' No salário mensal o IR pode usar o desconto simplificado; no 13º, só as deduções legais.'}
+      </p>
+    )}
+
+    <h2>13º proporcional de {valorTxt}</h2>
+    <p>Quem não trabalhou o ano inteiro recebe 1/12 por mês com pelo menos 15 dias trabalhados:</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Meses</th><th>Bruto</th><th>1ª parcela</th><th>2ª parcela</th><th>Líquido</th></tr></thead>
+        <tbody>
+          {meses.map(({ m, r }) => (
+            <tr><td>{m}</td><td>{brl(r.bruto)}</td><td>{brl(r.primeira)}</td><td>{brl(r.segunda)}</td><td>{brl(r.liquido)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Com dependentes</h2>
+    <p>{depFaz ? `Cada dependente abate ${brl(DEDUCAO_DEPENDENTE)} da base do IR do 13º:` : 'Sem IR a pagar nesse valor, dependentes não mudam o 13º:'}</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Dependentes</th><th>IR</th><th>2ª parcela</th><th>Líquido</th></tr></thead>
+        <tbody>
+          {comDep.map(({ d, r }) => (<tr><td>{d}</td><td>{brl(r.ir.imposto)}</td><td>{brl(r.segunda)}</td><td>{brl(r.liquido)}</td></tr>))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Tem horas extras, comissões ou adicional? Some a média na <a href="/ferramentas/calculadora-decimo-terceiro/">calculadora de 13º</a>.
+      E veja o <a href={`/salario-liquido/${slugValor(v)}/`}>salário líquido mensal de {valorTxt}</a>.
+    </p>
+
+    <h2>Compare com salários próximos</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Salário</th><th>1ª parcela</th><th>2ª parcela</th><th>13º líquido</th></tr></thead>
+        <tbody>
+          {vizinhos.map(({ x, r }) => (
+            <tr>
+              <td>{x === v ? <strong>{brl(x)}</strong> : <a href={`/decimo-terceiro/${slugValor(x)}/`}>{brl(x)}</a>}</td>
+              <td>{brl(r.primeira)}</td><td>{brl(r.segunda)}</td><td>{brl(r.liquido)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p><a href="/decimo-terceiro/">Ver a tabela completa do 13º por salário</a></p>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (<><h3>{f.q}</h3><p>{f.a}</p></>))}
+
+    <p class="small muted">
+      Cálculo pelas tabelas de {ANO_TABELAS} do INSS e do IRRF (tributação exclusiva do 13º). Valores para empregado CLT, sem médias de
+      variáveis. Mais detalhes em <a href="/segunda-parcela-do-decimo-terceiro-2026/">segunda parcela do 13º em 2026</a>.
+    </p>
+  </article>
+</BaseLayout>

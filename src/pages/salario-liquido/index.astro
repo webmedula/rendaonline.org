@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ANO_TABELAS, ATUALIZADO_EM, REDUTOR_LIMITE_ISENCAO, brl, salarioLiquido } from '../../lib/calc';
+import { VALORES_SALARIO, slugValor } from '../../lib/valores.mjs';
+const linhas = VALORES_SALARIO.map((v) => ({ v, r: salarioLiquido(v) }));
+---
+
+<BaseLayout
+  title={`Tabela de salário líquido ${ANO_TABELAS} por valor`}
+  description={`Salário líquido de R$ 1.621 a R$ 25.000 em ${ANO_TABELAS}: INSS, IR e quanto sobra em cada faixa, já com a isenção do IR até R$ 5 mil.`}
+  image="/social/calculadora-salario-liquido/og.jpg"
+>
+  <div class="tool-head">
+    <nav class="breadcrumb" aria-label="Você está em"><a href="/">Início</a> › Salário líquido por valor</nav>
+    <h1>Tabela de salário líquido {ANO_TABELAS}</h1>
+    <p class="lead">Quanto sobra de cada salário bruto depois do INSS e do Imposto de Renda. Clique no valor para ver a conta completa, com dependentes, 13º e férias.</p>
+    <p class="small muted">Tabelas oficiais de {ANO_TABELAS} · atualizado em {ATUALIZADO_EM} · sem dependentes e sem outros descontos</p>
+  </div>
+  <article class="prose">
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Salário bruto</th><th>INSS</th><th>IR</th><th>Líquido</th></tr></thead>
+        <tbody>
+          {linhas.map(({ v, r }) => (
+            <tr><td><a href={`/salario-liquido/${slugValor(v)}/`}>{brl(v).replace(",00", "")}</a></td><td>{brl(r.inss)}</td><td>{brl(r.ir.imposto)}</td><td>{brl(r.liquido)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Desde janeiro de {ANO_TABELAS}, quem ganha até {brl(REDUTOR_LIMITE_ISENCAO)} não tem IR retido na fonte. Seu salário não está na lista?
+      Use a <a href="/ferramentas/calculadora-salario-liquido/">calculadora de salário líquido</a>. Veja também o
+      <a href="/decimo-terceiro/">13º salário por valor</a>.
+    </p>
+  </article>
+</BaseLayout>

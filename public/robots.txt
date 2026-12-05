@@ -1,5 +1,19 @@
 User-agent: *
 Allow: /
 
+# Robôs de SEO/raspagem que não trazem visitas (também bloqueados no servidor)
+User-agent: Bytespider
+User-agent: PetalBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: BLEXBot
+User-agent: SemrushBot
+User-agent: AhrefsBot
+User-agent: DataForSeoBot
+User-agent: serpstatbot
+User-agent: Barkrowler
+User-agent: MegaIndex
+Disallow: /
+
 Sitemap: https://rendaonline.org/sitemap-index.xml
 Sitemap: https://rendaonline.org/sitemap.xml

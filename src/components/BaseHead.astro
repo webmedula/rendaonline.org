@@ -76,11 +76,25 @@ const seoTitle = tituloCurto(title, SITE_TITLE);
 <meta name="twitter:image" content={imageURL} />
 
 <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
-{!noads && <script
-  async
-  src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
-  crossorigin="anonymous"
-  is:inline></script>}
+{!noads && <script is:inline define:vars={{ adsClient: ADSENSE_CLIENT }}>
+  // AdSense só carrega depois do primeiro gesto real (rolar, tocar, mover o mouse, teclar).
+  // Robôs e navegadores automatizados que só abrem a página não pedem anúncio: menos tráfego
+  // inválido na conta e página mais leve no primeiro carregamento. Pessoas de verdade veem os anúncios normalmente.
+  (function () {
+    var ua = navigator.userAgent || '';
+    if (navigator.webdriver || /HeadlessChrome|PhantomJS|Puppeteer|Playwright|bot|crawler|spider/i.test(ua)) return;
+    var ev = ['scroll', 'pointerdown', 'touchstart', 'keydown', 'mousemove', 'wheel'], done = false;
+    function load() {
+      if (done) return; done = true;
+      ev.forEach(function (e) { removeEventListener(e, load, true); });
+      var s = document.createElement('script');
+      s.async = true; s.crossOrigin = 'anonymous';
+      s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + adsClient;
+      document.head.appendChild(s);
+    }
+    ev.forEach(function (e) { addEventListener(e, load, { capture: true, passive: true }); });
+  })();
+</script>}
 
 <script is:inline>
   // Contador de visitas por campanha (links com UTM das artes e textos de divulgação). Sem cookies e sem IP.

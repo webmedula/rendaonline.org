@@ -5,6 +5,7 @@ import { redirectsRedes } from './redirects-redes.mjs';
 import { linksCurtos } from './links-curtos.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { VALORES_SALARIO, slugValor } from './src/lib/valores.mjs';
 
 // Data da última atualização de cada página para o <lastmod> do sitemap.
 // Bing e Google usam isso para saber o que é novo/atualizado e priorizar o rastreamento.
@@ -49,6 +50,12 @@ function varrerPaginas(dir, prefixo) {
   }
 }
 varrerPaginas('./src/pages', '/');
+// Páginas de valores prontos (salário líquido e 13º por valor): mudam com o modelo, a lista ou as tabelas.
+for (const [pasta] of [['salario-liquido'], ['decimo-terceiro']]) {
+  const d = dataGit(`src/pages/${pasta}/[valor].astro`, 'src/lib/calc.ts', 'src/lib/valores.mjs');
+  if (!d) continue;
+  for (const v of VALORES_SALARIO) lastmodPorUrl.set(`${SITE}/${pasta}/${slugValor(v)}/`, d);
+}
 
 // https://astro.build/config
 export default defineConfig({

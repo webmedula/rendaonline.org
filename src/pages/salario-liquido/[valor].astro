@@ -1,0 +1,202 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE_URL } from '../../consts';
+import {
+  ANO_TABELAS, ATUALIZADO_EM, INSS_FAIXAS, TETO_INSS, SALARIO_MINIMO, DESCONTO_SIMPLIFICADO, DEDUCAO_DEPENDENTE,
+  REDUTOR_LIMITE_ISENCAO, REDUTOR_LIMITE_FINAL, brl, pct, r2, salarioLiquido, decimoTerceiro, ferias,
+} from '../../lib/calc';
+import { VALORES_SALARIO, slugValor } from '../../lib/valores.mjs';
+
+export function getStaticPaths() {
+  return VALORES_SALARIO.map((v) => ({ params: { valor: slugValor(v) }, props: { v } }));
+}
+
+const { v } = Astro.props as { v: number };
+const s = salarioLiquido(v);
+const valorTxt = brl(v).replace(',00', '');
+const minimo = v === SALARIO_MINIMO;
+const descontos = r2(s.inss + s.ir.imposto);
+const pctDesc = descontos / v;
+
+// INSS faixa a faixa
+const faixasInss: { de: number; ate: number; aliq: number; valor: number }[] = [];
+let ant = 0;
+for (const [lim, aliq] of INSS_FAIXAS) {
+  if (v <= ant) break;
+  const topo = Math.min(v, lim);
+  faixasInss.push({ de: ant, ate: topo, aliq, valor: r2((topo - ant) * aliq) });
+  ant = lim;
+}
+const noTeto = v >= TETO_INSS;
+
+// Dependentes
+const comDep = [0, 1, 2, 3].map((d) => ({ d, r: salarioLiquido(v, d) }));
+const depFazDiferenca = comDep[3].r.liquido !== comDep[0].r.liquido;
+
+// Ano inteiro: 12 salários + 13º + férias (30 dias + 1/3)
+const t13 = decimoTerceiro(v, 12);
+const fer = ferias({ salario: v, dias: 30 });
+const extraFerias = r2(fer.liquido - s.liquido); // o mês de férias substitui um salário; o extra é o 1/3 líquido aprox.
+const anoLiquido = r2(s.liquido * 12 + t13.liquido + Math.max(0, extraFerias));
+const fgtsAno = r2(s.fgts * 12 + t13.fgts + r2(fer.terco * 0.08));
+
+// Vizinhos para comparar e navegar
+const i = VALORES_SALARIO.indexOf(v);
+const vizinhos = VALORES_SALARIO.slice(Math.max(0, i - 3), i + 4).map((x) => ({ x, r: salarioLiquido(x) }));
+
+// Texto do IR conforme a faixa
+let irTexto: string;
+if (s.ir.imposto === 0 && s.ir.impostoTabela === 0) {
+  irTexto = `Com ${valorTxt} de salário, a base de cálculo do IR fica dentro da faixa isenta da tabela, então não há imposto a reter.`;
+} else if (s.ir.imposto === 0) {
+  irTexto = `Pela tabela mensal, o IR seria de ${brl(s.ir.impostoTabela)}, mas como o salário não passa de ${brl(REDUTOR_LIMITE_ISENCAO)}, a redução criada pela Lei 15.270/2025 zera esse valor. Por isso quem ganha ${valorTxt} não tem IR descontado no holerite em ${ANO_TABELAS}.`;
+} else if (v <= REDUTOR_LIMITE_FINAL) {
+  irTexto = `O salário está na faixa de transição entre ${brl(REDUTOR_LIMITE_ISENCAO)} e ${brl(REDUTOR_LIMITE_FINAL)}: a tabela daria ${brl(s.ir.impostoTabela)} de IR, e a redução gradual abate ${brl(s.ir.reducao)}. Sobra ${brl(s.ir.imposto)} de imposto por mês.`;
+} else {
+  irTexto = `Acima de ${brl(REDUTOR_LIMITE_FINAL)} não há mais redução, então vale a tabela cheia: alíquota de ${pct(s.ir.aliquota, 1)} sobre a base de ${brl(s.ir.base)}, menos a parcela a deduzir, dá ${brl(s.ir.imposto)} por mês. Isso equivale a ${pct(s.ir.imposto / v, 1)} do salário bruto.`;
+}
+const metodoTxt =
+  s.ir.metodo === 'simplificado'
+    ? `Aqui o desconto simplificado (${brl(DESCONTO_SIMPLIFICADO)}) rende menos imposto do que deduzir o INSS, por isso a base é ${valorTxt} menos ${brl(DESCONTO_SIMPLIFICADO)}.`
+    : `Aqui deduzir o INSS (${brl(s.inss)}) rende menos imposto do que o desconto simplificado de ${brl(DESCONTO_SIMPLIFICADO)}, por isso a base é o salário menos o INSS.`;
+
+const titulo = `Salário líquido de ${valorTxt} em ${ANO_TABELAS}: quanto sobra`;
+const descricao = `Quem ganha ${valorTxt} brutos recebe ${brl(s.liquido)} líquidos em ${ANO_TABELAS} (INSS ${brl(s.inss)}, IR ${brl(s.ir.imposto)}). Conta passo a passo, com dependentes, 13º e férias.`;
+const url = `${SITE_URL}/salario-liquido/${slugValor(v)}/`;
+
+const faq = [
+  {
+    q: `Quanto é o salário líquido de ${valorTxt} em ${ANO_TABELAS}?`,
+    a: `${brl(s.liquido)} por mês para quem não tem dependentes nem outros descontos: ${valorTxt} menos ${brl(s.inss)} de INSS e ${brl(s.ir.imposto)} de Imposto de Renda.`,
+  },
+  {
+    q: `Quem ganha ${valorTxt} paga Imposto de Renda?`,
+    a: s.ir.imposto === 0 ? `Não. Em ${ANO_TABELAS}, salários até ${brl(REDUTOR_LIMITE_ISENCAO)} não têm IR retido na fonte.` : `Sim, ${brl(s.ir.imposto)} por mês retidos na fonte, sem dependentes. Cada dependente abate ${brl(DEDUCAO_DEPENDENTE)} da base de cálculo.`,
+  },
+  {
+    q: `Quanto a empresa deposita de FGTS para quem ganha ${valorTxt}?`,
+    a: `${brl(s.fgts)} por mês (8% do bruto). O FGTS não sai do seu salário: é pago pela empresa, além dele.`,
+  },
+];
+
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Salário líquido por valor', item: `${SITE_URL}/salario-liquido/` },
+      { '@type': 'ListItem', position: 3, name: `Salário de ${valorTxt}`, item: url },
+    ],
+  },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+
+<BaseLayout title={titulo} description={descricao} image="/social/calculadora-salario-liquido/og.jpg">
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld)} />
+  <div class="tool-head">
+    <nav class="breadcrumb" aria-label="Você está em">
+      <a href="/">Início</a> › <a href="/salario-liquido/">Salário líquido por valor</a> › {valorTxt}
+    </nav>
+    <h1>Salário líquido de {valorTxt}{minimo ? ' (salário mínimo)' : ''} em {ANO_TABELAS}</h1>
+    <p class="small muted">Tabelas oficiais de {ANO_TABELAS} · atualizado em {ATUALIZADO_EM}</p>
+  </div>
+
+  <div class="result-hero">
+    <p>Salário líquido de {valorTxt} brutos, sem dependentes</p>
+    <strong>{brl(s.liquido)}</strong>
+    <p>{brl(descontos)} de descontos ({pct(pctDesc, 1)} do bruto) · FGTS de {brl(s.fgts)} pago pela empresa</p>
+  </div>
+
+  <article class="prose">
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td>Salário bruto</td><td>{brl(v)}</td></tr>
+          <tr><td>INSS</td><td>−&nbsp;{brl(s.inss)}</td></tr>
+          <tr><td>Imposto de Renda (IRRF)</td><td>−&nbsp;{brl(s.ir.imposto)}</td></tr>
+          <tr><td><strong>Salário líquido</strong></td><td><strong>{brl(s.liquido)}</strong></td></tr>
+          <tr><td>FGTS (depositado pela empresa)</td><td>{brl(s.fgts)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Quer incluir vale-transporte, plano de saúde ou pensão? Use a <a href="/ferramentas/calculadora-salario-liquido/">calculadora de salário líquido</a>, que aceita esses descontos.
+    </p>
+
+    <h2>Desconto do INSS sobre {valorTxt}</h2>
+    <p>
+      O INSS é progressivo: cada alíquota vale só para a parte do salário dentro da faixa.
+      {noTeto ? ` Como ${valorTxt} passa do teto de ${brl(TETO_INSS)}, o desconto para no valor máximo.` : ''}
+      No total, {brl(s.inss)}, o que dá uma alíquota efetiva de {pct(s.inss / v, 2)}.
+    </p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Parte do salário</th><th>Alíquota</th><th>Desconto</th></tr></thead>
+        <tbody>
+          {faixasInss.map((f) => (
+            <tr><td>{brl(f.de)} a {brl(f.ate)}</td><td>{pct(f.aliq, 1)}</td><td>{brl(f.valor)}</td></tr>
+          ))}
+          <tr><td><strong>Total</strong></td><td></td><td><strong>{brl(s.inss)}</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Imposto de Renda sobre {valorTxt}</h2>
+    <p>{irTexto}</p>
+    {s.ir.imposto > 0 && <p>{metodoTxt}</p>}
+
+    <h2>Com dependentes</h2>
+    {depFazDiferenca ? (
+      <p>Cada dependente abate {brl(DEDUCAO_DEPENDENTE)} da base do IR. Veja quanto muda o líquido:</p>
+    ) : (
+      <p>Como não há IR a pagar nesse salário, ter dependentes não muda o valor líquido:</p>
+    )}
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Dependentes</th><th>IR</th><th>Líquido</th></tr></thead>
+        <tbody>
+          {comDep.map(({ d, r }) => (
+            <tr><td>{d}</td><td>{brl(r.ir.imposto)}</td><td>{brl(r.liquido)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Quanto rende {valorTxt} no ano</h2>
+    <p>
+      Somando os 12 salários líquidos, o 13º líquido de {brl(t13.liquido)} e o terço de férias, quem ganha {valorTxt} recebe
+      cerca de <strong>{brl(anoLiquido)}</strong> líquidos por ano. A empresa ainda deposita perto de {brl(fgtsAno)} de FGTS no período.
+    </p>
+    <ul>
+      <li><a href={`/decimo-terceiro/${slugValor(v)}/`}>13º salário de {valorTxt}: valor da 1ª e da 2ª parcela</a></li>
+      <li><a href="/ferramentas/calculadora-ferias/">Calculadora de férias</a> para o valor exato do mês de férias</li>
+    </ul>
+
+    <h2>Compare com salários próximos</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Salário bruto</th><th>INSS</th><th>IR</th><th>Líquido</th></tr></thead>
+        <tbody>
+          {vizinhos.map(({ x, r }) => (
+            <tr>
+              <td>{x === v ? <strong>{brl(x)}</strong> : <a href={`/salario-liquido/${slugValor(x)}/`}>{brl(x)}</a>}</td>
+              <td>{brl(r.inss)}</td><td>{brl(r.ir.imposto)}</td><td>{brl(r.liquido)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p><a href="/salario-liquido/">Ver a tabela completa de salário líquido por valor</a></p>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (<><h3>{f.q}</h3><p>{f.a}</p></>))}
+
+    <p class="small muted">
+      Cálculo pelas tabelas de {ANO_TABELAS} do INSS e do IRRF (Lei 15.191/2025, com a redução da Lei 15.270/2025).
+      Valores para empregado CLT sem outros descontos. Veja também a <a href="/tabela-inss-2026/">tabela do INSS 2026</a> e a
+      <a href="/tabela-imposto-de-renda-2026/">tabela do Imposto de Renda 2026</a>.
+    </p>
+  </article>
+</BaseLayout>
