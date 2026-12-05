@@ -115,9 +115,9 @@ function linha(x) {
   return e;
 }
 
-const COLS = ['id', 'cnpj', 'ano', 'seq', 'numero', 'objeto', 'objeto_norm', 'orgao', 'municipio', 'municipio_norm', 'uf', 'ibge', 'modalidade_id', 'modalidade', 'valor', 'srp', 'abertura', 'encerramento', 'link_origem', 'h', 'atualizado'];
+const COLS = ['id', 'cnpj', 'ano', 'seq', 'numero', 'objeto', 'objeto_norm', 'orgao', 'municipio', 'municipio_norm', 'uf', 'ibge', 'modalidade_id', 'modalidade', 'valor', 'srp', 'abertura', 'encerramento', 'link_origem', 'h', 'atualizado', 'criado'];
 const UPSERT = `INSERT INTO editais (${COLS.join(',')}) VALUES (${COLS.map(() => '?').join(',')})
-  ON CONFLICT(id) DO UPDATE SET ${COLS.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`).join(', ')}`;
+  ON CONFLICT(id) DO UPDATE SET ${COLS.filter((c) => c !== 'id' && c !== 'criado').map((c) => `${c} = excluded.${c}`).join(', ')}`;
 
 /** Grava só os editais novos ou alterados de uma página. Devolve quantos gravou. */
 async function salvar(db, itens) {
@@ -133,7 +133,7 @@ async function salvar(db, itens) {
   const novos = linhas.filter((l) => ja.get(l.id) !== l.h);
   if (!novos.length) return 0;
   const st = db.prepare(UPSERT);
-  await db.batch(novos.map((l) => st.bind(...COLS.map((c) => (c === 'atualizado' ? agora : l[c] ?? null)))));
+  await db.batch(novos.map((l) => st.bind(...COLS.map((c) => (c === 'atualizado' || c === 'criado' ? agora : l[c] ?? null)))));
   return novos.length;
 }
 
@@ -285,7 +285,7 @@ async function status(req, env) {
 
 const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
 
-async function cadastrar(req, env) {
+async function cadastrar(req, env, ctx) {
   let b;
   try {
     b = await req.json();
@@ -329,7 +329,207 @@ async function cadastrar(req, env) {
     )
     .bind(whats, nome, uf || null, municipio || null, interesses || null, soDispensa, txt('origem', 200), txt('utm', 300), agora, agora)
     .run();
+  if (temCanal(env)) {
+    const a = await env.DB.prepare('SELECT * FROM alertas WHERE whatsapp = ?').bind(whats).first();
+    if (a && !a.boas_vindas) {
+      ctx.waitUntil(
+        enviarWhats(env, whats, textoBoasVindas(a), 'boas-vindas')
+          .then(() => env.DB.prepare('UPDATE alertas SET boas_vindas = ? WHERE id = ?').bind(new Date().toISOString(), a.id).run())
+          .catch((e) => console.error('boas-vindas', String(e))),
+      );
+    }
+  }
   return json(req, { ok: true });
+}
+
+
+// ---------- envio dos alertas no WhatsApp ----------
+//
+// Canal configurado por variáveis do Worker:
+//   Evolution API: EVOLUTION_URL (ex.: https://evo.seudominio.com), EVOLUTION_INSTANCE, EVOLUTION_KEY
+//   ou webhook (n8n etc.): WEBHOOK_URL (recebe { tipo, numero, texto } em JSON)
+// Sem canal configurado, nada é enviado e nenhum cadastro é marcado como avisado.
+// Resposta "SAIR" chega por POST /api/whatsapp?token=WEBHOOK_TOKEN (webhook messages.upsert da Evolution).
+
+const SITE = 'https://rendaonline.org';
+const MAX_ITENS_RESUMO = 5;
+const LOTE_RESUMO = 15; // pessoas por execução (o plano grátis permite 50 chamadas externas)
+const PALAVRAS_VAZIAS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'para', 'com', 'a', 'o', 'as', 'os', 'por', 'no', 'na']);
+
+const temCanal = (env) => Boolean((env.EVOLUTION_URL && env.EVOLUTION_INSTANCE && env.EVOLUTION_KEY) || env.WEBHOOK_URL);
+
+async function enviarWhats(env, numero, texto, tipo = 'alerta') {
+  if (env.EVOLUTION_URL && env.EVOLUTION_INSTANCE && env.EVOLUTION_KEY) {
+    const r = await fetch(`${env.EVOLUTION_URL.replace(/\/$/, '')}/message/sendText/${encodeURIComponent(env.EVOLUTION_INSTANCE)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: env.EVOLUTION_KEY },
+      body: JSON.stringify({ number: numero, text: texto, linkPreview: false, textMessage: { text: texto } }), // v2 usa text; v1 usa textMessage
+    });
+    if (!r.ok) throw new Error(`Evolution HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    return { ok: true };
+  }
+  if (env.WEBHOOK_URL) {
+    const r = await fetch(env.WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo, numero, texto }),
+    });
+    if (!r.ok) throw new Error(`Webhook HTTP ${r.status}`);
+    return { ok: true };
+  }
+  return { ok: false, simulado: true };
+}
+
+/** "material de limpeza, ar-condicionado" -> [["material","limpeza"],["ar","condicionado"]] (termos com OU, palavras com E) */
+function termos(interesses) {
+  return String(interesses || '')
+    .split(/[,;\/\n]+| ou /i)
+    .map((t) => norm(t).replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter((w) => w.length >= 3 && !PALAVRAS_VAZIAS.has(w)))
+    .filter((ws) => ws.length)
+    .slice(0, 8);
+}
+
+function filtroAlerta(a) {
+  const where = ['e.encerramento >= ?', 'e.criado >= ?', 'NOT EXISTS (SELECT 1 FROM envios v WHERE v.alerta_id = ? AND v.edital_id = e.id)'];
+  const args = [agoraBR(), agoraBR(-3), a.id];
+  if (a.uf) {
+    where.push('e.uf = ?');
+    args.push(a.uf);
+  }
+  if (a.so_dispensa) where.push('e.modalidade_id = 8');
+  const ts = termos(a.interesses);
+  if (ts.length) {
+    where.push('(' + ts.map((ws) => '(' + ws.map(() => 'e.objeto_norm LIKE ?').join(' AND ') + ')').join(' OR ') + ')');
+    for (const ws of ts) for (const w of ws) args.push(`%${w}%`);
+  }
+  return { where: where.join(' AND '), args, ts };
+}
+
+const curto = (s, n) => {
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t;
+};
+const reais = (v) => (v && v >= 1 ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }) : 'valor não informado');
+const diaHora = (s) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)} às ${s.slice(11, 16)}` : 'prazo não informado');
+const primeiroNome = (n) => String(n || '').trim().split(/\s+/)[0];
+
+function linkBusca(a, ts) {
+  const p = new URLSearchParams();
+  if (ts.length === 1) p.set('q', ts[0].join(' '));
+  if (a.uf) p.set('uf', a.uf);
+  if (a.so_dispensa) p.set('mod', '8');
+  p.set('utm_source', 'whatsapp');
+  p.set('utm_medium', 'alerta');
+  return `${SITE}/licitacoes/?${p}`;
+}
+
+async function montarResumo(db, a) {
+  const f = filtroAlerta(a);
+  const { results } = await db
+    .prepare(`SELECT e.id, e.cnpj, e.ano, e.seq, e.objeto, e.orgao, e.municipio, e.uf, e.modalidade_id, e.valor, e.encerramento FROM editais e WHERE ${f.where} ORDER BY e.encerramento ASC LIMIT ?`)
+    .bind(...f.args, MAX_ITENS_RESUMO + 1)
+    .all();
+  if (!results.length) return null;
+  const itens = results.slice(0, MAX_ITENS_RESUMO);
+  const linhas = itens.map(
+    (e, i) =>
+      `*${i + 1}.* ${curto(e.objeto, 140)}\n` +
+      `${curto(e.orgao, 60)} · ${e.municipio}/${e.uf}\n` +
+      `${e.modalidade_id === 8 ? 'Dispensa · ' : ''}${reais(e.valor)} · propostas até ${diaHora(e.encerramento)}\n` +
+      `https://pncp.gov.br/app/editais/${e.cnpj}/${e.ano}/${e.seq}`,
+  );
+  const mais = results.length > MAX_ITENS_RESUMO ? '\nTem mais licitações para você. ' : '\n';
+  const texto =
+    `Bom dia, ${primeiroNome(a.nome)}! ${itens.length === 1 ? 'Abriu 1 licitação' : `Abriram ${itens.length}${results.length > MAX_ITENS_RESUMO ? '+' : ''} licitações`} que combinam com o seu alerta:\n\n` +
+    linhas.join('\n\n') +
+    `\n${mais}Veja todas no site: ${linkBusca(a, f.ts)}\n\n_Para parar os alertas, responda SAIR._`;
+  return { texto, ids: itens.map((e) => e.id) };
+}
+
+async function enviarResumos(env) {
+  const db = env.DB;
+  if (!temCanal(env)) return { pulou: 'sem canal configurado' };
+  if (!(await travar(db, 'envio'))) return { pulou: 'envio em andamento' };
+  const hoje = agoraBR().slice(0, 10);
+  const { results: pessoas } = await db
+    .prepare('SELECT * FROM alertas WHERE ativo = 1 AND (ultimo_envio IS NULL OR ultimo_envio < ?) ORDER BY id LIMIT ?')
+    .bind(hoje, LOTE_RESUMO)
+    .all();
+  let enviados = 0;
+  const erros = [];
+  for (const a of pessoas) {
+    try {
+      const r = await montarResumo(db, a);
+      if (r) {
+        await enviarWhats(env, a.whatsapp, r.texto);
+        enviados++;
+        const agora = new Date().toISOString();
+        const st = db.prepare('INSERT OR IGNORE INTO envios (alerta_id, edital_id, em) VALUES (?, ?, ?)');
+        await db.batch(r.ids.map((id) => st.bind(a.id, id, agora)));
+        await new Promise((ok) => setTimeout(ok, 2000 + Math.random() * 3000)); // ritmo de gente, não de robô
+      }
+      await db.prepare('UPDATE alertas SET ultimo_envio = ? WHERE id = ?').bind(hoje, a.id).run();
+    } catch (e) {
+      erros.push(`${a.id}: ${String(e.message || e).slice(0, 120)}`);
+      if (erros.length >= 3) break; // canal fora do ar: tenta de novo na próxima execução
+    }
+  }
+  await db.prepare('UPDATE estado SET valor = ? WHERE chave = ?').bind(JSON.stringify({ ate: 0 }), 'trava:envio').run();
+  await gravarEstado(db, 'ultimo_envio', { em: new Date().toISOString(), pessoas: pessoas.length, enviados, erros }).run();
+  return { pessoas: pessoas.length, enviados, erros };
+}
+
+function textoBoasVindas(a) {
+  const onde = a.uf ? ` em ${a.uf}` : ' no Brasil todo';
+  const oque = a.interesses ? `: *${curto(a.interesses, 120)}*` : '';
+  return (
+    `Olá, ${primeiroNome(a.nome)}! Aqui é o Renda Online. Seu alerta de licitações está ativo${oque}${onde}` +
+    `${a.so_dispensa ? ', só dispensas' : ''}.\n\n` +
+    `Toda manhã, se abrir licitação que combina com você, eu mando um resumo aqui (no máximo uma mensagem por dia).\n\n` +
+    `Responda *OK* para confirmar que recebeu. Para parar quando quiser, responda *SAIR*.`
+  );
+}
+
+/** Webhook da Evolution (evento messages.upsert): trata SAIR e OK. */
+async function receberWhats(req, env, url) {
+  if (!env.WEBHOOK_TOKEN || url.searchParams.get('token') !== env.WEBHOOK_TOKEN) return json(req, { ok: false }, 401);
+  const b = await req.json().catch(() => null);
+  const d = Array.isArray(b?.data) ? b.data[0] : b?.data;
+  if (!d || d.key?.fromMe) return json(req, { ok: true });
+  const numero = String(d.key?.remoteJid || '').split('@')[0].replace(/\D+/g, '');
+  const texto = norm(d.message?.conversation || d.message?.extendedTextMessage?.text || '');
+  if (!numero || !texto) return json(req, { ok: true });
+  const a = await env.DB.prepare('SELECT * FROM alertas WHERE whatsapp = ?').bind(numero).first();
+  if (!a) return json(req, { ok: true });
+  if (/^(sair|parar|pare|cancelar|stop|descadastrar)\b/.test(texto)) {
+    await env.DB.prepare('UPDATE alertas SET ativo = 0, atualizado = ? WHERE id = ?').bind(new Date().toISOString(), a.id).run();
+    await enviarWhats(env, numero, 'Pronto, você não vai mais receber alertas de licitações. Se mudar de ideia, é só se cadastrar de novo em rendaonline.org/licitacoes/', 'saida').catch(() => {});
+  } else if (/^(ok|sim|confirmo|confirmar|blz|beleza)\b/.test(texto) && !a.confirmado) {
+    await env.DB.prepare('UPDATE alertas SET confirmado = 1 WHERE id = ?').bind(a.id).run();
+  }
+  return json(req, { ok: true });
+}
+
+/** Ferramentas de teste (exigem TOKEN_ADMIN): prévia do resumo de um número e envio de teste. */
+async function admin(req, env, url) {
+  if (!env.TOKEN_ADMIN || req.headers.get('Authorization') !== `Bearer ${env.TOKEN_ADMIN}`) return json(req, { ok: false }, 401);
+  const numero = (url.searchParams.get('whatsapp') || '').replace(/\D+/g, '');
+  const a = numero ? await env.DB.prepare('SELECT * FROM alertas WHERE whatsapp = ?').bind(numero).first() : null;
+  if (url.pathname === '/api/admin/previa') {
+    if (!a) return json(req, { ok: false, erro: 'Cadastro não encontrado.' }, 404);
+    return json(req, { ok: true, boasVindas: textoBoasVindas(a), resumo: await montarResumo(env.DB, a), canal: temCanal(env) });
+  }
+  if (url.pathname === '/api/admin/enviar-teste' && req.method === 'POST') {
+    if (!a) return json(req, { ok: false, erro: 'Cadastro não encontrado.' }, 404);
+    const r = await montarResumo(env.DB, a);
+    return json(req, { ok: true, envio: await enviarWhats(env, a.whatsapp, r ? r.texto : textoBoasVindas(a), 'teste') });
+  }
+  if (url.pathname === '/api/admin/resumos' && req.method === 'POST') return json(req, await enviarResumos(env));
+  if (url.pathname === '/api/admin/cadastros') {
+    const { results } = await env.DB.prepare('SELECT id, nome, whatsapp, uf, interesses, so_dispensa, ativo, confirmado, ultimo_envio, criado FROM alertas ORDER BY id DESC LIMIT 500').all();
+    return json(req, { ok: true, total: results.length, cadastros: results });
+  }
+  return json(req, { ok: false }, 404);
 }
 
 // ---------- entrada ----------
@@ -341,7 +541,9 @@ export default {
     try {
       if (url.pathname === '/api/editais' && req.method === 'GET') return await buscar(req, env, url);
       if (url.pathname === '/api/status' && req.method === 'GET') return await status(req, env);
-      if (url.pathname === '/api/alertas' && req.method === 'POST') return await cadastrar(req, env);
+      if (url.pathname === '/api/alertas' && req.method === 'POST') return await cadastrar(req, env, ctx);
+      if (url.pathname === '/api/whatsapp' && req.method === 'POST') return await receberWhats(req, env, url);
+      if (url.pathname.startsWith('/api/admin/')) return await admin(req, env, url);
       if (url.pathname === '/api/coletar' && req.method === 'POST' && env.TOKEN_ADMIN && req.headers.get('Authorization') === `Bearer ${env.TOKEN_ADMIN}`) {
         return json(req, await coletar(env, Date.now()));
       }
@@ -353,7 +555,11 @@ export default {
   },
 
   async scheduled(evento, env, ctx) {
-    const r = await coletar(env, evento.scheduledTime);
-    console.log(JSON.stringify(r));
+    const horaBR = (new Date(evento.scheduledTime).getUTCHours() + 21) % 24;
+    const tarefas = [coletar(env, evento.scheduledTime)];
+    // resumo diário: das 8h às 11h (Brasília), em lotes, até todo mundo receber
+    if (horaBR >= 8 && horaBR < 11) tarefas.push(enviarResumos(env));
+    const r = await Promise.allSettled(tarefas);
+    console.log(JSON.stringify(r.map((x) => x.value ?? String(x.reason))));
   },
 };
