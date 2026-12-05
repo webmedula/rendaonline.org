@@ -361,3 +361,7 @@ export const SYSTEMS_COMBO = {
   monthly: 'R$ 197/mês',
   summary: 'WhatsApp, Instagram e chat do site numa caixa só, com um assistente de IA que responde as dúvidas comuns e passa para a equipe quando precisa.',
 } as const;
+
+// Ferramenta de licitações (/licitacoes/): API do Worker que guarda os editais do PNCP.
+// Código em workers/licitacoes-api/.
+export const LICITACOES_API = 'https://licitacoes-api.contato-255.workers.dev';

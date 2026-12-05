@@ -1,0 +1,292 @@
+---
+// Busca de licitações abertas (dados do PNCP guardados pelo Worker licitacoes-api).
+// Usada em /licitacoes/ e /licitacoes/dispensa-eletronica/ (esta já abre filtrando dispensas).
+import { LICITACOES_API } from '../consts';
+
+interface Props {
+  /** Abre com o filtro "só dispensas" ligado. */
+  soDispensa?: boolean;
+}
+const { soDispensa = false } = Astro.props;
+
+const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
+const MODS: [number, string][] = [
+  [8, 'Dispensa de licitação'],
+  [6, 'Pregão eletrônico'],
+  [7, 'Pregão presencial'],
+  [4, 'Concorrência eletrônica'],
+  [5, 'Concorrência presencial'],
+  [9, 'Inexigibilidade'],
+  [12, 'Credenciamento'],
+  [1, 'Leilão eletrônico'],
+  [13, 'Leilão presencial'],
+  [3, 'Concurso'],
+  [10, 'Manifestação de interesse'],
+  [11, 'Pré-qualificação'],
+  [2, 'Diálogo competitivo'],
+];
+const ATALHOS = ['material de limpeza', 'material de escritório', 'gêneros alimentícios', 'manutenção', 'informática', 'gráfica', 'uniformes', 'eventos'];
+---
+
+<section class="tool-box lic" aria-label="Buscar licitações" data-api={LICITACOES_API}>
+  <form class="calc-form" id="lic-f" novalidate>
+    <label class="full">Palavras no objeto
+      <input name="q" type="search" placeholder="Ex.: material de limpeza, merenda, pintura" autocomplete="off" />
+    </label>
+    <label>Estado
+      <select name="uf">
+        <option value="">Todo o Brasil</option>
+        {UFS.map((u) => <option>{u}</option>)}
+      </select>
+    </label>
+    <label>Cidade <span class="hint">opcional</span>
+      <input name="mun" placeholder="Ex.: Goiânia" autocomplete="off" />
+    </label>
+    <label>Modalidade
+      <select name="mod">
+        <option value="">Todas</option>
+        {MODS.map(([c, n]) => <option value={c} selected={soDispensa && c === 8}>{n}</option>)}
+      </select>
+    </label>
+    <label>Valor estimado
+      <select name="vmax">
+        <option value="">Qualquer valor</option>
+        <option value="10000">Até R$ 10 mil</option>
+        <option value="30000">Até R$ 30 mil</option>
+        <option value="65492">Até R$ 65 mil (limite da dispensa)</option>
+        <option value="200000">Até R$ 200 mil</option>
+      </select>
+    </label>
+    <p class="full lic-atalhos" aria-label="Buscas comuns">
+      {ATALHOS.map((a) => <button type="button" class="lic-chip" data-q={a}>{a}</button>)}
+    </p>
+    <button class="btn full" type="submit">Buscar licitações</button>
+  </form>
+</section>
+
+<div class="lic-res" id="lic-res" aria-live="polite">
+  <p class="lic-status" id="lic-status"></p>
+  <ol class="lic-lista" id="lic-lista"></ol>
+  <button class="btn btn-outline" type="button" id="lic-mais" hidden>Ver mais licitações</button>
+</div>
+
+<aside class="lead-box lead-box--box lic-alerta" id="alerta" aria-labelledby="lic-alerta-t">
+  <div class="lead-box__copy">
+    <p class="lead-box__eyebrow">Alerta grátis</p>
+    <h2 id="lic-alerta-t">Receba licitações do seu ramo no WhatsApp</h2>
+    <p>Diga o que você vende e onde atende. Quando abrir uma licitação ou dispensa que combina, a gente avisa no seu WhatsApp. Estamos liberando os alertas aos poucos, por ordem de cadastro.</p>
+  </div>
+  <form class="lead-form" id="lic-alerta-f" novalidate>
+    <label><span>Seu nome</span>
+      <input name="nome" type="text" autocomplete="given-name" required minlength="2" maxlength="80" placeholder="Como quer ser chamado" />
+    </label>
+    <label><span>WhatsApp com DDD</span>
+      <input name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" required maxlength="20" placeholder="(62) 99999-9999" />
+    </label>
+    <label><span>O que você vende ou faz</span>
+      <input name="interesses" type="text" maxlength="300" placeholder="Ex.: material de limpeza, manutenção de ar-condicionado" />
+    </label>
+    <label><span>Estado onde atende</span>
+      <select name="uf" class="lic-select">
+        <option value="">Todo o Brasil</option>
+        {UFS.map((u) => <option>{u}</option>)}
+      </select>
+    </label>
+    <label class="lead-form__check">
+      <input name="so_dispensa" type="checkbox" value="1" checked={soDispensa} />
+      <span>Só dispensas (compras menores, boas para MEI e pequenas empresas)</span>
+    </label>
+    <label class="lead-form__hp" aria-hidden="true">Não preencha <input name="site" type="text" tabindex="-1" autocomplete="off" /></label>
+    <label class="lead-form__check">
+      <input name="consentimento" type="checkbox" value="1" required />
+      <span>Aceito receber alertas de licitações e também dicas e ofertas do Renda Online e da WebMedula pelo WhatsApp. Posso cancelar quando quiser. <a href="/politica-de-privacidade/#contatos" target="_blank">Como usamos seus dados</a>.</span>
+    </label>
+    <button class="btn btn-lg" type="submit">Quero receber no WhatsApp</button>
+    <p class="lead-form__msg" role="alert" aria-live="polite"></p>
+  </form>
+</aside>
+
+<style>
+  .lic-atalhos { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
+  .lic-chip { font: inherit; font-size: 0.85rem; padding: 0.3em 0.8em; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; }
+  .lic-chip:hover, .lic-chip:focus-visible { border-color: var(--accent); color: var(--accent); }
+  .lic-res { max-width: var(--content); margin: 0 auto 2rem; }
+  .lic-status { color: var(--text-muted); margin: 0 0 0.8rem; }
+  .lic-status strong { color: var(--text); font-size: 1.15rem; }
+  .lic-lista { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.75rem; }
+  .lic-lista :global(li) { border: 1px solid var(--border); border-radius: 12px; display: grid; grid-template-columns: 5.5rem 1fr; overflow: hidden; background: var(--bg); }
+  .lic-lista :global(.lic-prazo) { background: var(--bg-soft); display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0.8rem 0.4rem; text-align: center; }
+  .lic-lista :global(.lic-prazo b) { font-size: 1.8rem; line-height: 1; }
+  .lic-lista :global(.lic-prazo span) { font-size: 0.75rem; color: var(--text-muted); }
+  .lic-lista :global(.lic-prazo.urg) { background: var(--accent); color: var(--on-accent); }
+  .lic-lista :global(.lic-prazo.urg span) { color: inherit; }
+  .lic-lista :global(.lic-corpo) { padding: 0.8rem 1rem; }
+  .lic-lista :global(h3) { font-size: 1rem; line-height: 1.4; margin: 0 0 0.4rem; font-weight: 600; overflow-wrap: anywhere; }
+  .lic-lista :global(.lic-meta) { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; font-size: 0.85rem; color: var(--text-muted); margin: 0.2rem 0; }
+  .lic-lista :global(.lic-meta b) { color: var(--text); font-weight: 600; }
+  .lic-lista :global(.lic-tag) { display: inline-block; font-size: 0.75rem; border: 1px solid var(--border); border-radius: 999px; padding: 0 0.6em; }
+  .lic-lista :global(.lic-tag.disp) { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .lic-lista :global(.lic-links) { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.9rem; margin-top: 0.4rem; font-weight: 600; }
+  .lic-lista :global(.lic-vazio) { display: block; padding: 1.2rem; text-align: center; color: var(--text-muted); border-style: dashed; }
+  .btn-outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); font: inherit; cursor: pointer; }
+  .btn-outline:hover { color: var(--on-accent); }
+  .lic-alerta { max-width: var(--content); margin: 2rem auto; }
+  .lic-select { font: inherit; font-weight: 400; padding: 0.65em 0.8em; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); width: 100%; }
+  @media (max-width: 34rem) {
+    .lic-lista :global(li) { grid-template-columns: 1fr; }
+    .lic-lista :global(.lic-prazo) { flex-direction: row; gap: 0.4rem; justify-content: flex-start; align-items: baseline; padding: 0.5rem 1rem; }
+    .lic-lista :global(.lic-prazo b) { font-size: 1.3rem; }
+  }
+</style>
+
+<script>
+  type Edital = {
+    id: string; cnpj: string; ano: number; seq: number; numero: string | null; objeto: string; orgao: string | null;
+    municipio: string | null; uf: string | null; modalidade_id: number | null; modalidade: string | null; valor: number | null;
+    srp: number; abertura: string | null; encerramento: string | null; link_origem: string | null;
+  };
+
+  const caixa = document.querySelector<HTMLElement>('.lic')!;
+  const API = caixa.dataset.api!;
+  const f = document.getElementById('lic-f') as HTMLFormElement;
+  const lista = document.getElementById('lic-lista')!;
+  const statusEl = document.getElementById('lic-status')!;
+  const mais = document.getElementById('lic-mais') as HTMLButtonElement;
+  const campo = (n: string) => f.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
+  const CAMPOS = ['q', 'uf', 'mun', 'mod', 'vmax'];
+
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const brl = (v: number | null) => (v ? v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'não informado');
+  // O PNCP manda as datas no horário de Brasília, sem fuso.
+  const dataBR = (s: string | null) => (s ? new Date(s + '-03:00') : null);
+
+  function card(x: Edital) {
+    const fim = dataBR(x.encerramento);
+    const horas = fim ? (fim.getTime() - Date.now()) / 36e5 : null;
+    const dias = horas == null ? null : Math.max(0, Math.ceil(horas / 24));
+    const prazo = horas == null ? '<b>?</b><span>prazo</span>' : horas < 24 ? '<b>hoje</b><span>encerra</span>' : `<b>${dias}</b><span>${dias === 1 ? 'dia' : 'dias'}</span>`;
+    const pncp = `https://pncp.gov.br/app/editais/${encodeURIComponent(x.cnpj)}/${encodeURIComponent(x.ano)}/${encodeURIComponent(x.seq)}`;
+    const orig = x.link_origem ? `<a href="${esc(x.link_origem)}" target="_blank" rel="noopener nofollow">Sistema de compras</a>` : '';
+    return `<li>
+      <div class="lic-prazo${horas != null && horas < 72 ? ' urg' : ''}">${prazo}</div>
+      <div class="lic-corpo">
+        <h3>${esc(x.objeto)}</h3>
+        <p class="lic-meta"><span>${esc(x.orgao)}</span><span><b>${esc(x.municipio)}/${esc(x.uf)}</b></span></p>
+        <p class="lic-meta"><span>Valor estimado <b>${esc(brl(x.valor))}</b></span><span>Propostas até <b>${fim ? esc(fim.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })) : 'não informado'}</b></span></p>
+        <p class="lic-meta"><span class="lic-tag${x.modalidade_id === 8 ? ' disp' : ''}">${esc(x.modalidade)}</span>${x.srp ? '<span class="lic-tag">Registro de preços</span>' : ''}${x.numero ? `<span>Nº ${esc(x.numero)}/${esc(x.ano)}</span>` : ''}</p>
+        <p class="lic-links"><a href="${pncp}" target="_blank" rel="noopener">Ver edital no PNCP</a>${orig}</p>
+      </div></li>`;
+  }
+
+  let offset = 0;
+  let consulta = '';
+  let carregando = false;
+
+  function filtros() {
+    const p = new URLSearchParams();
+    for (const k of CAMPOS) {
+      const v = campo(k).value.trim();
+      if (v) p.set(k, v);
+    }
+    return p;
+  }
+
+  async function buscar(novo: boolean) {
+    if (carregando) return;
+    carregando = true;
+    mais.disabled = true;
+    if (novo) {
+      offset = 0;
+      consulta = filtros().toString();
+      statusEl.textContent = 'Buscando licitações abertas...';
+      lista.innerHTML = '';
+      history.replaceState(null, '', consulta ? `${location.pathname}?${consulta}` : location.pathname);
+      try { localStorage.setItem('lic-filtros', consulta); } catch {}
+    }
+    try {
+      const r = await fetch(`${API}/api/editais?${consulta}${consulta ? '&' : ''}offset=${offset}`);
+      if (!r.ok) throw new Error(String(r.status));
+      const d: { itens: Edital[]; mais: boolean; base: { n: number; em: string } | null } = await r.json();
+      lista.insertAdjacentHTML('beforeend', d.itens.map(card).join(''));
+      offset += d.itens.length;
+      const n = lista.children.length;
+      const base = d.base ? ` Base com ${d.base.n.toLocaleString('pt-BR')} licitações abertas, atualizada ${new Date(d.base.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : '';
+      if (!n) {
+        lista.innerHTML = '<li class="lic-vazio">Nenhuma licitação aberta com esses filtros agora. Tente menos palavras, outro estado ou cadastre o alerta abaixo para ser avisado quando aparecer.</li>';
+        statusEl.textContent = base.trim();
+      } else {
+        statusEl.innerHTML = `<strong>${n.toLocaleString('pt-BR')}${d.mais ? '+' : ''}</strong> licitações abertas, da que encerra primeiro para a última.${esc(base)}`;
+      }
+      mais.hidden = !d.mais;
+    } catch {
+      statusEl.textContent = 'Não foi possível carregar agora. Tente de novo em instantes.';
+    } finally {
+      carregando = false;
+      mais.disabled = false;
+    }
+  }
+
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    buscar(true);
+    const ufAlerta = document.querySelector<HTMLSelectElement>('#lic-alerta-f [name=uf]');
+    const intAlerta = document.querySelector<HTMLInputElement>('#lic-alerta-f [name=interesses]');
+    if (ufAlerta && !ufAlerta.value) ufAlerta.value = campo('uf').value;
+    if (intAlerta && !intAlerta.value) intAlerta.value = campo('q').value.trim();
+  });
+  mais.addEventListener('click', () => buscar(false));
+  document.querySelectorAll<HTMLButtonElement>('.lic-chip').forEach((b) =>
+    b.addEventListener('click', () => {
+      campo('q').value = b.dataset.q || '';
+      f.requestSubmit();
+    }),
+  );
+
+  // Abre com os filtros da URL (links compartilhados) ou da última busca.
+  const inicial = new URLSearchParams(location.search.length > 1 ? location.search : (() => { try { return localStorage.getItem('lic-filtros') || ''; } catch { return ''; } })());
+  const temFiltroDaPagina = campo('mod').value !== '';
+  for (const k of CAMPOS) {
+    const v = inicial.get(k);
+    if (v != null && !(temFiltroDaPagina && k === 'mod' && !location.search)) campo(k).value = v;
+  }
+  buscar(true);
+
+  // ---------- alerta no WhatsApp ----------
+  const af = document.getElementById('lic-alerta-f') as HTMLFormElement;
+  af.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = af.querySelector<HTMLElement>('.lead-form__msg')!;
+    const btn = af.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const fd = new FormData(af);
+    const nome = String(fd.get('nome') || '').trim();
+    const whatsapp = String(fd.get('whatsapp') || '').replace(/\D+/g, '');
+    let erro = '';
+    if (nome.length < 2) erro = 'Informe seu nome.';
+    else if (whatsapp.length < 10 || whatsapp.length > 13) erro = 'WhatsApp com DDD, só números.';
+    else if (fd.get('consentimento') !== '1') erro = 'Marque a caixa de aceite para receber os alertas.';
+    if (erro) { msg.textContent = erro; return; }
+    const p = new URLSearchParams(location.search);
+    const payload = {
+      nome, whatsapp,
+      uf: String(fd.get('uf') || ''),
+      interesses: String(fd.get('interesses') || ''),
+      so_dispensa: fd.get('so_dispensa') === '1' ? '1' : '0',
+      consentimento: '1',
+      site: String(fd.get('site') || ''),
+      origem: location.pathname,
+      utm: ['utm_source', 'utm_medium', 'utm_campaign'].filter((k) => p.get(k)).map((k) => `${k}=${p.get(k)}`).join('&'),
+    };
+    const rotulo = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Enviando...'; msg.textContent = '';
+    try {
+      const r = await fetch(`${API}/api/alertas`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.erro || 'Falha ao enviar.');
+      af.innerHTML = `<p class="lic-ok"><strong>Pronto, ${esc(nome.split(' ')[0])}!</strong> Seu alerta está cadastrado. Vamos te chamar no WhatsApp quando aparecer licitação do seu ramo.</p>`;
+      (window as any).gtag?.('event', 'generate_lead', { method: 'alerta_licitacoes' });
+    } catch (err) {
+      msg.textContent = (err as Error).message || 'Falha ao enviar. Tente de novo.';
+      btn.disabled = false; btn.textContent = rotulo;
+    }
+  });
+</script>

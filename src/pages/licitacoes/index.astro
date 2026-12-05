@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BuscaLicitacoes from '../../components/BuscaLicitacoes.astro';
+import { SITE_URL } from '../../consts';
+
+const url = `${SITE_URL}/licitacoes/`;
+const faq = [
+  {
+    q: 'De onde vêm as licitações desta busca?',
+    a: 'Do Portal Nacional de Contratações Públicas (PNCP), onde prefeituras, estados, a União e outros órgãos são obrigados a publicar suas compras pela Lei 14.133/2021. A busca mostra só as que estão com prazo de proposta aberto e é atualizada várias vezes por hora.',
+  },
+  {
+    q: 'Preciso pagar ou me cadastrar para buscar?',
+    a: 'Não. A busca é grátis e sem cadastro. O cadastro só é pedido se você quiser receber alertas no WhatsApp quando abrir uma licitação do seu ramo.',
+  },
+  {
+    q: 'MEI pode participar de licitação?',
+    a: 'Pode. MEI, microempresa e empresa de pequeno porte têm tratamento favorecido (LC 123/2006): licitações exclusivas até R$ 80 mil por item, prazo extra para regularizar certidões e preferência em caso de empate. As dispensas eletrônicas são a porta de entrada mais simples.',
+  },
+  {
+    q: 'O que preciso para enviar uma proposta?',
+    a: 'Em geral: CNPJ ativo com a atividade compatível, certidões negativas (federal, FGTS, trabalhista, estadual e municipal) e cadastro no sistema de compras indicado no edital, como o Compras.gov.br (com SICAF) ou o portal que o órgão usa. Cada edital lista os documentos exigidos.',
+  },
+  {
+    q: 'O que significam os dias no canto de cada licitação?',
+    a: 'São os dias que faltam para encerrar o prazo de propostas, no horário de Brasília. Em verde forte, as que encerram em menos de 3 dias.',
+  },
+];
+
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Busca de licitações abertas',
+    url,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Any',
+    inLanguage: 'pt-BR',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Licitações abertas', item: url },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<BaseLayout
+  title="Licitações abertas hoje: busca grátis por cidade e ramo (PNCP)"
+  description="Encontre licitações e dispensas com prazo aberto em todo o Brasil. Busque por palavra, estado e cidade, direto do PNCP, grátis e sem cadastro."
+>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld)} />
+  <div class="tool-head">
+    <nav class="breadcrumb" aria-label="Você está em"><a href="/">Início</a> › Licitações abertas</nav>
+    <h1>Licitações abertas em todo o Brasil</h1>
+    <p class="lead">Busque compras públicas com prazo de proposta aberto por palavra, estado e cidade. Para quem quer vender para prefeituras e órgãos públicos, inclusive MEI.</p>
+    <p class="small muted">Dados do PNCP (Lei 14.133/2021) · atualizado várias vezes por hora · grátis, sem cadastro · <a href="/licitacoes/dispensa-eletronica/">ver só dispensas</a></p>
+  </div>
+
+  <BuscaLicitacoes />
+
+  <article class="prose">
+    <h2>Como usar a busca de licitações</h2>
+    <p>
+      Escreva o que você vende (por exemplo, "material de limpeza" ou "manutenção de ar-condicionado"), escolha o estado e, se
+      quiser, a cidade. A lista mostra primeiro as licitações que encerram mais cedo, com o órgão comprador, o valor estimado e o
+      link para o edital no PNCP. Abra o edital, confira o objeto e os documentos exigidos e envie a proposta pelo sistema de
+      compras indicado.
+    </p>
+    <h2>Por onde começar se você é MEI ou pequena empresa</h2>
+    <p>
+      Comece pelas <a href="/licitacoes/dispensa-eletronica/">dispensas eletrônicas</a>: são compras menores, de até
+      R$ 65.492,11 em 2026 para bens e serviços comuns, com disputa rápida (de um a poucos dias) e menos papelada que um pregão.
+      Muitas prefeituras compram assim itens do dia a dia, como limpeza, papelaria, alimentação, peças e pequenos reparos.
+    </p>
+
+    <h2>Perguntas frequentes</h2>
+    {
+      faq.map((f) => (
+        <details>
+          <summary><strong>{f.q}</strong></summary>
+          <p>{f.a}</p>
+        </details>
+      ))
+    }
+    <p class="notice small">
+      As informações vêm do PNCP como os órgãos publicaram. Prazos, valores e condições podem mudar: confira sempre o edital
+      original antes de enviar proposta. O Renda Online não tem vínculo com o governo.
+    </p>
+  </article>
+</BaseLayout>

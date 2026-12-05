@@ -1,0 +1,14 @@
+// Configuração do Worker licitacoes-api (referência; o deploy inicial foi feito pela API da Cloudflare).
+// Para publicar mudanças: npx wrangler deploy (dentro desta pasta, logado na conta WebMedula).
+{
+  "name": "licitacoes-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "licitacoes-db", "database_id": "dada772a-0ca1-473e-abe6-03edf111c447" }
+  ],
+  "observability": { "enabled": true }
+  // Segredo: TOKEN_ADMIN (npx wrangler secret put TOKEN_ADMIN), usado só em POST /api/coletar.
+}

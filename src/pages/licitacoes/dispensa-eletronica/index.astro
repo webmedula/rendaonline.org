@@ -1,0 +1,92 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import BuscaLicitacoes from '../../../components/BuscaLicitacoes.astro';
+import { SITE_URL } from '../../../consts';
+
+const url = `${SITE_URL}/licitacoes/dispensa-eletronica/`;
+const faq = [
+  {
+    q: 'O que é dispensa eletrônica?',
+    a: 'É a compra pública feita sem licitação completa, pela internet, quando o valor é baixo ou a lei permite (art. 75 da Lei 14.133/2021). O órgão publica o que quer comprar, as empresas mandam lances por um período curto e quem oferece o menor preço e cumpre as exigências fecha o contrato.',
+  },
+  {
+    q: 'Qual o valor máximo da dispensa em 2026?',
+    a: 'Pelo Decreto 12.807/2025, a dispensa por valor vai até R$ 65.492,11 para compras e serviços comuns (art. 75, II) e até R$ 130.984,20 para obras, serviços de engenharia e manutenção de veículos (art. 75, I), valores válidos desde 1º de janeiro de 2026.',
+  },
+  {
+    q: 'MEI pode participar de dispensa eletrônica?',
+    a: 'Pode, desde que a atividade do MEI combine com o que está sendo comprado e ele tenha as certidões em dia. Por serem compras menores e rápidas, as dispensas são a forma mais comum de o MEI começar a vender para o governo.',
+  },
+  {
+    q: 'Onde envio a proposta?',
+    a: 'No sistema indicado no aviso de dispensa. Órgãos federais e muitos estaduais e municipais usam o Compras.gov.br; outros usam portais próprios ou privados. O link do sistema aparece em cada resultado quando o órgão informa.',
+  },
+  {
+    q: 'Quanto tempo fica aberta uma dispensa?',
+    a: 'Normalmente poucos dias úteis entre a publicação e a disputa, e a fase de lances costuma durar algumas horas. Por isso vale receber os alertas e olhar a busca com frequência.',
+  },
+];
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Licitações abertas', item: `${SITE_URL}/licitacoes/` },
+      { '@type': 'ListItem', position: 3, name: 'Dispensa eletrônica', item: url },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<BaseLayout
+  title="Dispensa eletrônica aberta hoje: busca grátis para MEI e pequenas empresas"
+  description="Veja as dispensas eletrônicas abertas em todo o Brasil, compras públicas de até R$ 65 mil, boas para MEI. Filtre por estado, cidade e ramo, grátis."
+>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld)} />
+  <div class="tool-head">
+    <nav class="breadcrumb" aria-label="Você está em"><a href="/">Início</a> › <a href="/licitacoes/">Licitações abertas</a> › Dispensa eletrônica</nav>
+    <h1>Dispensas eletrônicas abertas</h1>
+    <p class="lead">Compras públicas menores e rápidas, a porta de entrada para MEI e pequenas empresas venderem para prefeituras e órgãos públicos.</p>
+    <p class="small muted">Dados do PNCP · atualizado várias vezes por hora · grátis, sem cadastro · <a href="/licitacoes/">ver todas as modalidades</a></p>
+  </div>
+
+  <BuscaLicitacoes soDispensa />
+
+  <article class="prose">
+    <h2>Por que a dispensa é o melhor começo</h2>
+    <p>
+      Na dispensa eletrônica o órgão compra direto, sem pregão completo, desde que o valor fique dentro do limite da lei: até
+      R$ 65.492,11 para bens e serviços comuns em 2026. A disputa é curta, os itens costumam ser do dia a dia (limpeza,
+      papelaria, alimentos, peças, pequenos reparos) e a documentação é mais simples. É onde o MEI tem mais chance de ganhar a
+      primeira venda.
+    </p>
+    <h2>Passo a passo para participar</h2>
+    <ol>
+      <li>Encontre uma dispensa do seu ramo na busca acima e abra o edital no PNCP.</li>
+      <li>Leia o termo de referência: o que será comprado, quantidade, prazo e local de entrega.</li>
+      <li>Separe as certidões (federal, FGTS, trabalhista, estadual e municipal) e o cartão CNPJ.</li>
+      <li>Cadastre-se no sistema indicado (por exemplo, Compras.gov.br) antes do dia da disputa.</li>
+      <li>Envie a proposta e acompanhe a fase de lances no horário marcado.</li>
+    </ol>
+
+    <h2>Perguntas frequentes</h2>
+    {
+      faq.map((f) => (
+        <details>
+          <summary><strong>{f.q}</strong></summary>
+          <p>{f.a}</p>
+        </details>
+      ))
+    }
+    <p class="notice small">
+      As informações vêm do PNCP como os órgãos publicaram. Confira sempre o aviso de dispensa original antes de enviar
+      proposta. O Renda Online não tem vínculo com o governo.
+    </p>
+  </article>
+</BaseLayout>

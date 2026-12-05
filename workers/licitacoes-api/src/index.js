@@ -1,0 +1,348 @@
+// Worker "licitacoes-api": guarda os editais abertos do PNCP num banco D1 e serve a busca
+// da página rendaonline.org/licitacoes/. Também recebe os cadastros do alerta no WhatsApp.
+//
+// Por que existe: a API de consulta do PNCP leva 15 a 20 s por página de 50 editais e não
+// busca por texto. O cron abaixo lê algumas páginas por minuto e grava só o que mudou;
+// a página consulta o D1 e responde na hora.
+
+const PNCP = 'https://pncp.gov.br/api/consulta/v1/contratacoes/proposta';
+const ORIGENS = ['https://rendaonline.org', 'https://www.rendaonline.org', 'http://localhost:4321'];
+const DIAS_A_FRENTE = 90; // editais com propostas encerrando nos próximos 90 dias
+const PAGINAS_POR_RODADA = 4; // o plano grátis tem 10 ms de CPU por execução
+const PARALELO = 2;
+const TAM_PAGINA = 50;
+const POR_PAGINA_BUSCA = 30;
+const DISPENSA = 8;
+
+// ---------- utilidades ----------
+
+const norm = (s) =>
+  String(s ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Agora no horário de Brasília (UTC-3, sem horário de verão), no formato que o PNCP usa. */
+function agoraBR(deslocDias = 0) {
+  return new Date(Date.now() - 3 * 3600e3 + deslocDias * 864e5).toISOString().slice(0, 19);
+}
+
+function hash(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+async function sha(str) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(b)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+function cors(req) {
+  const o = req.headers.get('Origin');
+  return {
+    'Access-Control-Allow-Origin': o && ORIGENS.includes(o) ? o : ORIGENS[0],
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+function json(req, body, status = 200, extra = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors(req), ...extra },
+  });
+}
+
+async function lerEstado(db, chave, padrao) {
+  const r = await db.prepare('SELECT valor FROM estado WHERE chave = ?').bind(chave).first();
+  return r ? JSON.parse(r.valor) : padrao;
+}
+
+function gravarEstado(db, chave, valor) {
+  return db
+    .prepare('INSERT INTO estado (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor')
+    .bind(chave, JSON.stringify(valor));
+}
+
+// ---------- coleta (cron) ----------
+
+async function pagina(n, dataFinal, mod) {
+  const u = new URL(PNCP);
+  u.searchParams.set('dataFinal', dataFinal);
+  u.searchParams.set('pagina', String(n));
+  u.searchParams.set('tamanhoPagina', String(TAM_PAGINA));
+  if (mod) u.searchParams.set('codigoModalidadeContratacao', String(mod));
+  const r = await fetch(u, { headers: { Accept: 'application/json', 'User-Agent': 'rendaonline.org/licitacoes' } });
+  if (r.status === 204) return { data: [], totalPaginas: 0, totalRegistros: 0 };
+  if (!r.ok) throw new Error(`PNCP HTTP ${r.status} na página ${n}`);
+  return r.json();
+}
+
+function linha(x) {
+  const o = x.orgaoEntidade || {};
+  const u = x.unidadeOrgao || {};
+  const objeto = String(x.objetoCompra || '').slice(0, 2000);
+  const e = {
+    id: x.numeroControlePNCP,
+    cnpj: o.cnpj,
+    ano: x.anoCompra,
+    seq: x.sequencialCompra,
+    numero: x.numeroCompra ?? null,
+    objeto,
+    objeto_norm: norm(objeto + ' ' + (x.informacaoComplementar || '').slice(0, 500)),
+    orgao: o.razaoSocial ?? null,
+    municipio: u.municipioNome ?? null,
+    municipio_norm: norm(u.municipioNome),
+    uf: u.ufSigla ?? null,
+    ibge: u.codigoIbge ?? null,
+    modalidade_id: x.modalidadeId ?? null,
+    modalidade: x.modalidadeNome ?? null,
+    valor: typeof x.valorTotalEstimado === 'number' ? x.valorTotalEstimado : null,
+    srp: x.srp ? 1 : 0,
+    abertura: x.dataAberturaProposta ?? null,
+    encerramento: x.dataEncerramentoProposta ?? null,
+    link_origem: /^https?:\/\//.test(x.linkSistemaOrigem || '') ? x.linkSistemaOrigem : null,
+  };
+  e.h = hash(JSON.stringify(e));
+  return e;
+}
+
+const COLS = ['id', 'cnpj', 'ano', 'seq', 'numero', 'objeto', 'objeto_norm', 'orgao', 'municipio', 'municipio_norm', 'uf', 'ibge', 'modalidade_id', 'modalidade', 'valor', 'srp', 'abertura', 'encerramento', 'link_origem', 'h', 'atualizado'];
+const UPSERT = `INSERT INTO editais (${COLS.join(',')}) VALUES (${COLS.map(() => '?').join(',')})
+  ON CONFLICT(id) DO UPDATE SET ${COLS.filter((c) => c !== 'id').map((c) => `${c} = excluded.${c}`).join(', ')}`;
+
+/** Grava só os editais novos ou alterados de uma página. Devolve quantos gravou. */
+async function salvar(db, itens) {
+  const linhas = itens.filter((x) => x?.numeroControlePNCP && x.orgaoEntidade?.cnpj).map(linha);
+  if (!linhas.length) return 0;
+  const ids = linhas.map((l) => l.id);
+  const { results } = await db
+    .prepare(`SELECT id, h FROM editais WHERE id IN (${ids.map(() => '?').join(',')})`)
+    .bind(...ids)
+    .all();
+  const ja = new Map(results.map((r) => [r.id, r.h]));
+  const agora = agoraBR();
+  const novos = linhas.filter((l) => ja.get(l.id) !== l.h);
+  if (!novos.length) return 0;
+  const st = db.prepare(UPSERT);
+  await db.batch(novos.map((l) => st.bind(...COLS.map((c) => (c === 'atualizado' ? agora : l[c] ?? null)))));
+  return novos.length;
+}
+
+/**
+ * Cada execução avança um "cursor": o geral (todas as modalidades) ou o de dispensas
+ * (que roda com mais frequência porque é o foco do público MEI).
+ */
+async function coletar(env, quando) {
+  const db = env.DB;
+  const minuto = new Date(quando).getUTCMinutes();
+  const chave = minuto % 2 === 0 ? 'cursor:todos' : 'cursor:dispensa';
+  const mod = chave === 'cursor:dispensa' ? DISPENSA : null;
+
+  // trava simples para duas execuções não lerem as mesmas páginas
+  const trava = await db
+    .prepare("INSERT INTO estado (chave, valor) VALUES ('trava', ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor WHERE CAST(json_extract(estado.valor, '$.ate') AS INTEGER) < ?")
+    .bind(JSON.stringify({ ate: Date.now() + 110e3 }), Date.now())
+    .run();
+  if (!trava.meta.changes) return { pulou: 'outra coleta em andamento' };
+
+  const cur = await lerEstado(db, chave, { proxima: 1, total: 0, voltas: 0, inicio: null, dataFinal: null });
+  if (cur.proxima === 1 || !cur.dataFinal) {
+    cur.dataFinal = agoraBR(DIAS_A_FRENTE).slice(0, 10).replaceAll('-', '');
+    cur.inicio = new Date().toISOString();
+  }
+
+  let gravados = 0;
+  let lidas = 0;
+  let erro = null;
+  const fim = cur.total ? Math.min(cur.total, cur.proxima + PAGINAS_POR_RODADA - 1) : cur.proxima + PAGINAS_POR_RODADA - 1;
+  const fila = [];
+  for (let p = cur.proxima; p <= fim; p++) fila.push(p);
+  const feitas = new Set();
+  const trabalhador = async () => {
+    while (fila.length) {
+      const p = fila.shift();
+      try {
+        const d = await pagina(p, cur.dataFinal, mod);
+        if (d.totalPaginas != null) cur.total = d.totalPaginas;
+        gravados += await salvar(db, d.data || []);
+        lidas++;
+        feitas.add(p);
+      } catch (e) {
+        erro = String(e.message || e);
+        fila.length = 0;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: PARALELO }, trabalhador));
+
+  // avança o cursor até a primeira página que falhou
+  let p = cur.proxima;
+  while (feitas.has(p)) p++;
+  cur.proxima = p;
+  cur.ultimaRodada = new Date().toISOString();
+  if (erro) cur.ultimoErro = { em: cur.ultimaRodada, erro };
+
+  const ops = [];
+  if (cur.total === 0 || cur.proxima > cur.total) {
+    // volta completa: recomeça e limpa o que já encerrou
+    cur.voltas = (cur.voltas || 0) + 1;
+    cur.ultimaVolta = { inicio: cur.inicio, fim: cur.ultimaRodada, paginas: cur.total };
+    cur.proxima = 1;
+    ops.push(db.prepare("DELETE FROM editais WHERE encerramento IS NOT NULL AND encerramento < ?").bind(agoraBR()));
+    ops.push(db.prepare("DELETE FROM limites WHERE chave < ?").bind('rl:' + new Date(Date.now() - 2 * 3600e3).toISOString().slice(0, 13)));
+  }
+  ops.push(gravarEstado(db, chave, cur));
+  ops.push(db.prepare("UPDATE estado SET valor = ? WHERE chave = 'trava'").bind(JSON.stringify({ ate: 0 })));
+  await db.batch(ops);
+
+  if (chave === 'cursor:todos' && cur.proxima === 1) {
+    const c = await db.prepare('SELECT COUNT(*) AS n FROM editais').first();
+    await gravarEstado(db, 'total', { n: c.n, em: new Date().toISOString() }).run();
+  }
+  return { chave, lidas, gravados, proxima: cur.proxima, total: cur.total, erro };
+}
+
+// ---------- busca ----------
+
+async function buscar(req, env, url) {
+  const q = url.searchParams;
+  const palavras = norm(q.get('q')).split(' ').filter((w) => w.length >= 2).slice(0, 6);
+  const uf = (q.get('uf') || '').toUpperCase();
+  const mun = norm(q.get('mun'));
+  const mod = parseInt(q.get('mod') || '', 10);
+  const vmax = parseFloat(q.get('vmax') || '');
+  const ate = q.get('ate') || ''; // AAAA-MM-DD
+  const offset = Math.max(0, Math.min(2000, parseInt(q.get('offset') || '0', 10) || 0));
+
+  const where = ['encerramento >= ?'];
+  const args = [agoraBR()];
+  if (/^[A-Z]{2}$/.test(uf)) {
+    where.push('uf = ?');
+    args.push(uf);
+  }
+  if (Number.isInteger(mod)) {
+    where.push('modalidade_id = ?');
+    args.push(mod);
+  }
+  if (mun) {
+    where.push('municipio_norm LIKE ?');
+    args.push(`%${mun}%`);
+  }
+  if (Number.isFinite(vmax) && vmax > 0) {
+    where.push('valor IS NOT NULL AND valor > 0 AND valor <= ?');
+    args.push(vmax);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ate)) {
+    where.push('encerramento <= ?');
+    args.push(ate + 'T23:59:59');
+  }
+  for (const w of palavras) {
+    where.push('objeto_norm LIKE ?');
+    args.push(`%${w}%`);
+  }
+  const sql = `SELECT id, cnpj, ano, seq, numero, objeto, orgao, municipio, uf, modalidade_id, modalidade, valor, srp, abertura, encerramento, link_origem
+    FROM editais WHERE ${where.join(' AND ')} ORDER BY encerramento ASC LIMIT ? OFFSET ?`;
+  const { results } = await env.DB.prepare(sql).bind(...args, POR_PAGINA_BUSCA + 1, offset).all();
+  const total = await lerEstado(env.DB, 'total', null);
+  return json(
+    req,
+    { itens: results.slice(0, POR_PAGINA_BUSCA), mais: results.length > POR_PAGINA_BUSCA, offset, base: total },
+    200,
+    { 'Cache-Control': 'public, max-age=300' },
+  );
+}
+
+async function status(req, env) {
+  const [todos, dispensa, total] = await Promise.all([
+    lerEstado(env.DB, 'cursor:todos', null),
+    lerEstado(env.DB, 'cursor:dispensa', null),
+    lerEstado(env.DB, 'total', null),
+  ]);
+  return json(req, { total, todos, dispensa }, 200, { 'Cache-Control': 'no-store' });
+}
+
+// ---------- cadastro do alerta no WhatsApp ----------
+
+const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
+
+async function cadastrar(req, env) {
+  let b;
+  try {
+    b = await req.json();
+  } catch {
+    return json(req, { ok: false, erro: 'Dados inválidos.' }, 400);
+  }
+  const txt = (k, max) => String(b?.[k] ?? '').replace(/[\x00-\x1F\x7F]+/g, ' ').trim().slice(0, max);
+  if (txt('site', 50)) return json(req, { ok: true }); // armadilha para robôs
+
+  const nome = txt('nome', 80);
+  let whats = txt('whatsapp', 30).replace(/\D+/g, '');
+  const uf = txt('uf', 2).toUpperCase();
+  const municipio = txt('municipio', 80);
+  const interesses = txt('interesses', 300);
+  const soDispensa = ['1', 'true', 'on', 'sim'].includes(txt('so_dispensa', 5)) ? 1 : 0;
+  const aceite = ['1', 'true', 'on', 'sim'].includes(txt('consentimento', 5));
+
+  const erros = [];
+  if (nome.length < 2) erros.push('Informe seu nome.');
+  if (whats.length < 10 || whats.length > 13) erros.push('WhatsApp com DDD, só números.');
+  if (uf && !UFS.includes(uf)) erros.push('UF inválida.');
+  if (!aceite) erros.push('Marque a caixa de aceite para receber os alertas.');
+  if (erros.length) return json(req, { ok: false, erro: erros.join(' ') }, 422);
+  if (whats.length <= 11) whats = '55' + whats;
+
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  const chave = 'rl:' + new Date().toISOString().slice(0, 13) + ':' + (await sha(ip));
+  const r = await env.DB
+    .prepare('INSERT INTO limites (chave, n) VALUES (?, 1) ON CONFLICT(chave) DO UPDATE SET n = n + 1 RETURNING n')
+    .bind(chave)
+    .first();
+  if (r.n > 8) return json(req, { ok: false, erro: 'Muitos envios. Tente de novo mais tarde.' }, 429);
+
+  const agora = new Date().toISOString();
+  await env.DB
+    .prepare(
+      `INSERT INTO alertas (whatsapp, nome, uf, municipio, interesses, so_dispensa, origem, utm, criado, atualizado)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(whatsapp) DO UPDATE SET nome = excluded.nome, uf = excluded.uf, municipio = excluded.municipio,
+         interesses = excluded.interesses, so_dispensa = excluded.so_dispensa, atualizado = excluded.atualizado, ativo = 1`,
+    )
+    .bind(whats, nome, uf || null, municipio || null, interesses || null, soDispensa, txt('origem', 200), txt('utm', 300), agora, agora)
+    .run();
+  return json(req, { ok: true });
+}
+
+// ---------- entrada ----------
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
+    try {
+      if (url.pathname === '/api/editais' && req.method === 'GET') return await buscar(req, env, url);
+      if (url.pathname === '/api/status' && req.method === 'GET') return await status(req, env);
+      if (url.pathname === '/api/alertas' && req.method === 'POST') return await cadastrar(req, env);
+      if (url.pathname === '/api/coletar' && req.method === 'POST' && env.TOKEN_ADMIN && req.headers.get('Authorization') === `Bearer ${env.TOKEN_ADMIN}`) {
+        return json(req, await coletar(env, Date.now()));
+      }
+      return json(req, { ok: false, erro: 'Não encontrado.' }, 404);
+    } catch (e) {
+      console.error(e);
+      return json(req, { ok: false, erro: 'Erro interno. Tente de novo em instantes.' }, 500);
+    }
+  },
+
+  async scheduled(evento, env, ctx) {
+    const r = await coletar(env, evento.scheduledTime);
+    console.log(JSON.stringify(r));
+  },
+};
