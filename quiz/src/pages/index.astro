@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+import QuizCard from '../components/QuizCard.astro';
+import { QUIZZES, quizzesDaCategoria } from '../data/quizzes';
+import { CATEGORIAS } from '../data/categorias';
+import { SITE_NAME, SITE_DESCRIPTION, SITE_URL } from '../consts';
+
+const totalPerguntas = QUIZZES.reduce((s, q) => s + q.perguntas.length, 0);
+const destaque = QUIZZES[0];
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: SITE_URL + '/', inLanguage: 'pt-BR' },
+];
+---
+
+<Base title="Quiz Renda Online: quizzes grátis com resposta e explicação" description={SITE_DESCRIPTION} jsonLd={jsonLd}>
+  <section class="hero largura">
+    <h1>Teste seus conhecimentos e <span>aprenda jogando</span></h1>
+    <p>
+      {QUIZZES.length} quizzes grátis, {totalPerguntas} perguntas. Cada resposta vem com uma explicação curta, então você aprende
+      até quando erra.
+    </p>
+    <a class="botao" href={`/${destaque.slug}/`}>Começar pelo quiz de {destaque.curto.toLowerCase()}</a>
+  </section>
+
+  <div class="largura">
+    <section class="secao" id="categorias">
+      <h2>Categorias</h2>
+      <div class="categorias">
+        {CATEGORIAS.map((c) => (
+          <a class="categoria-card" href={`/categoria/${c.slug}/`}>
+            <span class="emoji" aria-hidden="true">{c.emoji}</span>
+            <strong>{c.nome}</strong>
+            <small>{quizzesDaCategoria(c.slug).length} {quizzesDaCategoria(c.slug).length === 1 ? "quiz" : "quizzes"}</small>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="secao" id="todos">
+      <h2>Todos os quizzes</h2>
+      <div class="grade">
+        {QUIZZES.map((q) => <QuizCard quiz={q} />)}
+      </div>
+    </section>
+  </div>
+</Base>

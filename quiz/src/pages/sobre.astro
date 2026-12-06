@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import { MAIN_SITE } from '../consts';
+---
+
+<Base title="Sobre o Quiz Renda Online" description="Quem faz o Quiz Renda Online e como as perguntas são escritas e conferidas.">
+  <div class="largura texto">
+    <h1>Sobre o Quiz Renda Online</h1>
+    <p>
+      O Quiz Renda Online reúne quizzes grátis de conhecimentos gerais, português, história e geografia do Brasil, dinheiro,
+      tecnologia e ciências. A ideia é simples: testar o que você sabe e aprender alguma coisa em cada pergunta, porque toda
+      resposta vem com uma explicação curta.
+    </p>
+    <p>
+      O site faz parte do <a href={MAIN_SITE}>Renda Online</a>, criado por João Paulo Rocha, que publica guias e calculadoras
+      grátis sobre trabalho, dinheiro, inteligência artificial e ferramentas online.
+    </p>
+    <h2>Como as perguntas são feitas</h2>
+    <p>
+      As perguntas são escritas e revisadas a partir de fontes públicas, como IBGE, Banco Central, Constituição Federal, CLT e
+      materiais didáticos. Se você encontrar algum erro, avise pela página de <a href={`${MAIN_SITE}/contato/`}>contato</a>
+      que corrigimos.
+    </p>
+    <h2>Anúncios</h2>
+    <p>
+      O site é gratuito e se mantém com anúncios do Google AdSense. Saiba mais na nossa
+      <a href="/politica-de-privacidade/">política de privacidade</a>.
+    </p>
+  </div>
+</Base>
