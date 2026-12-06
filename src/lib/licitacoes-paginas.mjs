@@ -120,7 +120,7 @@ export const RAMOS = [
     nome: 'Combustíveis',
     termo: 'combustíveis',
     consultas: ['combustive', 'gasolina', 'diesel', 'lubrificante'],
-    filtro: /^(?!.*\blocacao\b)((fornecimento|aquisicao|abastecimento|compra|registro de precos)[^.;]{0,60}(combustive|gasolina|diesel|etanol|lubrificante|gas de cozinha|glp)|^(combustive|gasolina|oleo diesel|lubrificante))/, // locação de veículo "com combustível" fica de fora
+    filtro: /^(?!.*\blocacao\b)(.*(fornecimento|aquisicao|abastecimento|compra|registro de precos)[^.;]{0,60}(combustive|gasolina|diesel|etanol|lubrificante|gas de cozinha|glp)|(combustive|gasolina|oleo diesel|lubrificante))/, // locação de veículo "com combustível" fica de fora
     quemCompra: 'Prefeituras, câmaras, fundos de saúde e consórcios compram gasolina, diesel e etanol para a frota, além de óleo lubrificante e gás de cozinha (GLP).',
     dica: 'Para a frota, o edital costuma exigir posto no próprio município ou a poucos quilômetros, o que favorece postos locais. Gás de cozinha e lubrificantes têm disputas menores e boas para revendas.',
   },
