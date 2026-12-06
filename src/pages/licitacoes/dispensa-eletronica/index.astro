@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import BuscaLicitacoes from '../../../components/BuscaLicitacoes.astro';
+import LinksLicitacoes from '../../../components/licitacoes/LinksLicitacoes.astro';
 import { SITE_URL } from '../../../consts';
 
 const url = `${SITE_URL}/licitacoes/dispensa-eletronica/`;
@@ -89,4 +90,6 @@ const ld = [
       proposta. O Renda Online não tem vínculo com o governo.
     </p>
   </article>
+
+  <LinksLicitacoes />
 </BaseLayout>

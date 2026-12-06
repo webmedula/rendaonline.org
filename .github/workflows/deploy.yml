@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # Atualiza as páginas fixas de licitações (/licitacoes/goias/ etc.) com a lista do dia.
+    - cron: '10 9 * * *' # 06:10 em Brasília
+    - cron: '10 15 * * *' # 12:10 em Brasília
 
 concurrency:
   group: deploy
@@ -23,6 +27,20 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      # Licitações do dia para as páginas fixas. O arquivo fica no cache entre deploys: deploys comuns
+      # reaproveitam a lista se tiver menos de 8 h; os agendados (acima) sempre baixam de novo.
+      - name: Restaurar lista de licitações
+        uses: actions/cache@v4
+        with:
+          path: src/data/licitacoes-snapshot.json
+          key: licitacoes-${{ github.run_id }}
+          restore-keys: licitacoes-
+
+      - name: Baixar licitações do dia
+        continue-on-error: true
+        run: node scripts/licitacoes-snapshot.mjs ${{ github.event_name == 'schedule' && '--forcar' || '' }}
+
       - run: npm run build
 
       - name: Preparar chave SSH

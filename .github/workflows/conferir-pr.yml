@@ -1,0 +1,24 @@
+name: Conferir PR
+
+# Em cada pull request: baixa as licitações do dia (mostra quantas cada página teria) e roda o build,
+# para pegar erro antes do merge. Não publica nada.
+on:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Licitações do dia (prévia)
+        run: node scripts/licitacoes-snapshot.mjs --forcar --detalhes
+      - run: npm run build
+      - name: Páginas de licitações no sitemap
+        run: grep -o 'licitacoes/[a-z-]*/</loc>' dist/sitemap.xml | sed 's#</loc>##' | sort

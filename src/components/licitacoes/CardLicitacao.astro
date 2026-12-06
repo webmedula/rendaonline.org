@@ -1,0 +1,32 @@
+---
+// Uma licitação na lista, renderizada no build (mesmo visual do card que o JavaScript monta na busca ao vivo).
+// O número de dias é recalculado no navegador a partir de data-enc.
+import { brl, dataBR, fmtData, type Edital } from '../../lib/licitacoes-dados';
+
+interface Props { x: Edital }
+const { x } = Astro.props;
+const fim = dataBR(x.encerramento);
+const horas = fim ? (fim.getTime() - Date.now()) / 36e5 : null;
+const dias = horas == null ? null : Math.max(0, Math.ceil(horas / 24));
+const pncp = `https://pncp.gov.br/app/editais/${encodeURIComponent(x.cnpj)}/${encodeURIComponent(x.ano)}/${encodeURIComponent(x.seq)}`;
+---
+
+<li data-enc={x.encerramento}>
+  <div class:list={['lic-prazo', { urg: horas != null && horas < 72 }]}>
+    {horas == null ? <><b>?</b><span>prazo</span></> : horas < 24 ? <><b>hoje</b><span>encerra</span></> : <><b>{dias}</b><span>{dias === 1 ? 'dia' : 'dias'}</span></>}
+  </div>
+  <div class="lic-corpo">
+    <h3>{x.objeto}</h3>
+    <p class="lic-meta"><span>{x.orgao}</span><span><b>{x.municipio}/{x.uf}</b></span></p>
+    <p class="lic-meta"><span>Valor estimado <b>{brl(x.valor)}</b></span><span>Propostas até <b>{fim ? fmtData(fim) : 'não informado'}</b></span></p>
+    <p class="lic-meta">
+      <span class:list={['lic-tag', { disp: x.modalidade_id === 8 }]}>{x.modalidade}</span>
+      {x.srp ? <span class="lic-tag">Registro de preços</span> : null}
+      {x.numero ? <span>Nº {x.numero}/{x.ano}</span> : null}
+    </p>
+    <p class="lic-links">
+      <a href={pncp} target="_blank" rel="noopener">Ver edital no PNCP</a>
+      {x.link_origem ? <a href={x.link_origem} target="_blank" rel="noopener nofollow">Sistema de compras</a> : null}
+    </p>
+  </div>
+</li>

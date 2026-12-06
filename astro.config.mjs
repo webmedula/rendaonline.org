@@ -6,6 +6,7 @@ import { linksCurtos } from './links-curtos.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { VALORES_SALARIO, slugValor } from './src/lib/valores.mjs';
+import { ESTADOS, RAMOS, ARQUIVO_SNAPSHOT, MIN_ITENS_INDEXAR } from './src/lib/licitacoes-paginas.mjs';
 
 // Data da última atualização de cada página para o <lastmod> do sitemap.
 // Bing e Google usam isso para saber o que é novo/atualizado e priorizar o rastreamento.
@@ -57,6 +58,28 @@ for (const [pasta] of [['salario-liquido'], ['decimo-terceiro']]) {
   for (const v of VALORES_SALARIO) lastmodPorUrl.set(`${SITE}/${pasta}/${slugValor(v)}/`, d);
 }
 
+// Páginas fixas de licitações (/licitacoes/goias/...): mudam a cada atualização da lista do dia.
+// As que têm poucas licitações abertas saem com noindex, então ficam fora do sitemap.
+const licitacoesSemIndex = new Set();
+{
+  /** @type {any} */
+  let snap = { geradoEm: null, estados: {}, ramos: {} };
+  try {
+    snap = JSON.parse(readFileSync(ARQUIVO_SNAPSHOT, 'utf8'));
+  } catch {}
+  const abertas = (/** @type {any} */ g) => (g?.itens ?? []).filter((/** @type {any} */ x) => x.encerramento && Date.parse(x.encerramento + '-03:00') > Date.now()).length;
+  const paginas = [
+    ...ESTADOS.map((e) => [e.slug, snap.estados?.[e.uf]]),
+    ...RAMOS.map((r) => [r.slug, snap.ramos?.[r.slug]]),
+  ];
+  for (const [slug, g] of paginas) {
+    const u = `${SITE}/licitacoes/${slug}/`;
+    if (abertas(g) < MIN_ITENS_INDEXAR) licitacoesSemIndex.add(u);
+    // Só a data (sem hora): o lastmod muda uma vez por dia, e o IndexNow avisa no máximo uma vez por dia.
+    else if (snap.geradoEm) lastmodPorUrl.set(u, new Date(new Date(snap.geradoEm).getTime() - 3 * 3600e3).toISOString().slice(0, 10));
+  }
+}
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://rendaonline.org',
@@ -73,7 +96,8 @@ export default defineConfig({
         !page.includes('/page/') &&
         !page.includes('/materiais/') &&
         !page.includes('/quiz-renda-extra/resultado/') &&
-        !page.endsWith('/links/'),
+        !page.endsWith('/links/') &&
+        !licitacoesSemIndex.has(page),
       serialize(item) {
         // Páginas que listam artigos mudam sempre que sai um artigo novo.
         const listagem = item.url === `${SITE}/` || item.url.endsWith('/blog/') || item.url.includes('/categoria/');

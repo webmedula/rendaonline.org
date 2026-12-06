@@ -1,0 +1,153 @@
+---
+// Páginas fixas de licitações abertas: uma por estado (/licitacoes/goias/) e uma por ramo (/licitacoes/material-de-limpeza/).
+// A lista do dia vem no HTML (gerada no deploy por scripts/licitacoes-snapshot.mjs); o formulário continua
+// funcionando para a busca ao vivo. Página com poucas licitações sai com noindex.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BuscaLicitacoes from '../../components/BuscaLicitacoes.astro';
+import LinksLicitacoes from '../../components/licitacoes/LinksLicitacoes.astro';
+import { SITE_URL } from '../../consts';
+import { ESTADOS, RAMOS } from '../../lib/licitacoes-paginas.mjs';
+import { atualizadoEm, brl, doEstado, doRamo, fmtData, indexavel, resumo, topo } from '../../lib/licitacoes-dados';
+
+export function getStaticPaths() {
+  return [
+    ...ESTADOS.map((e) => ({ params: { slug: e.slug }, props: { tipo: 'estado' as const, estado: e } })),
+    ...RAMOS.map((r) => ({ params: { slug: r.slug }, props: { tipo: 'ramo' as const, ramo: r } })),
+  ];
+}
+
+type E = (typeof ESTADOS)[number];
+type R = (typeof RAMOS)[number];
+const { tipo, estado, ramo } = Astro.props as { tipo: 'estado' | 'ramo'; estado?: E; ramo?: R };
+
+const url = `${SITE_URL}/licitacoes/${Astro.params.slug}/`;
+const geradoEm = atualizadoEm();
+const mesAno = (geradoEm ?? new Date()).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' });
+const grupo = tipo === 'estado' ? doEstado(estado!.uf) : doRamo(ramo!.slug);
+const itens = grupo.itens;
+const n = itens.length;
+const r = resumo(itens);
+const cidades = topo(itens, (x) => (x.municipio ? `${x.municipio}/${x.uf}` : null), 5);
+const ufsTopo = topo(itens, (x) => x.uf, 6);
+const nCidades = new Set(itens.map((x) => `${x.municipio}/${x.uf}`)).size;
+const qtdTexto = grupo.mais ? `as ${n} licitações que encerram primeiro` : `${n} licitações`;
+const estadoPorUf = Object.fromEntries(ESTADOS.map((e) => [e.uf, e]));
+
+const nome = tipo === 'estado' ? `${estado!.prep} ${estado!.nome}` : `de ${ramo!.termo}`;
+const titulo = tipo === 'estado' ? `Licitações abertas ${nome} hoje (${mesAno})` : `Licitações ${nome} abertas hoje (${mesAno})`;
+const h1 = tipo === 'estado' ? `Licitações abertas ${nome}` : `Licitações abertas ${nome}`;
+const descricao =
+  tipo === 'estado'
+    ? `${n > 0 ? `${n}${grupo.mais ? '+' : ''} licitações` : 'Licitações'} e dispensas com prazo aberto ${nome}, de prefeituras e órgãos públicos. Valor, prazo e edital no PNCP, atualizado todo dia.`
+    : `${n > 0 ? `${n}${grupo.mais ? '+' : ''} licitações` : 'Licitações'} e dispensas abertas ${nome} em todo o Brasil, de prefeituras, escolas, hospitais e órgãos públicos. Valor, prazo e edital no PNCP.`;
+
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Licitações abertas', item: `${SITE_URL}/licitacoes/` },
+      { '@type': 'ListItem', position: 3, name: tipo === 'estado' ? estado!.nome : ramo!.nome, item: url },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: h1,
+    url,
+    inLanguage: 'pt-BR',
+    ...(geradoEm ? { dateModified: geradoEm.toISOString() } : {}),
+  },
+];
+---
+
+<BaseLayout title={titulo} description={descricao.slice(0, 160)} noindex={!indexavel(grupo)}>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld)} />
+  <div class="tool-head">
+    <nav class="breadcrumb" aria-label="Você está em"><a href="/">Início</a> › <a href="/licitacoes/">Licitações abertas</a> › {tipo === 'estado' ? estado!.nome : ramo!.nome}</nav>
+    <h1>{h1}</h1>
+    {tipo === 'estado' ? (
+      <p class="lead">
+        Compras de prefeituras, câmaras, governo estadual e órgãos federais {nome} com prazo de proposta aberto.
+        {n > 0 && ` Abaixo, ${qtdTexto}, de ${nCidades} ${nCidades === 1 ? 'cidade' : 'cidades'}.`}
+      </p>
+    ) : (
+      <p class="lead">
+        {ramo!.quemCompra}
+        {n > 0 && ` Abaixo, ${qtdTexto} do ramo em todo o Brasil.`}
+      </p>
+    )}
+    <p class="small muted">
+      Dados do PNCP (Lei 14.133/2021) · {geradoEm ? `lista atualizada em ${fmtData(geradoEm)}` : 'lista atualizada todo dia'} · grátis, sem cadastro
+    </p>
+  </div>
+
+  <BuscaLicitacoes uf={estado?.uf} q={ramo?.termo} itens={itens} geradoEm={geradoEm} />
+
+  <article class="prose">
+    {n > 0 && (
+      <Fragment>
+        <h2>Resumo das licitações {nome} nesta lista</h2>
+        <ul>
+          <li><strong>{r.dispensas}</strong> {r.dispensas === 1 ? 'é dispensa' : 'são dispensas'} (compras menores e rápidas, boas para MEI) e <strong>{r.pregoes}</strong> {r.pregoes === 1 ? 'é pregão' : 'são pregões'}.</li>
+          <li><strong>{r.ate3dias}</strong> {r.ate3dias === 1 ? 'encerra' : 'encerram'} em até 3 dias: vale olhar primeiro.</li>
+          {r.mediana && <li>Metade tem valor estimado de até <strong>{brl(r.mediana)}</strong> (entre as que informam valor).</li>}
+          {tipo === 'estado' && cidades.length > 1 && (
+            <li>Cidades com mais licitações na lista: {cidades.map(([c, q], i) => <Fragment>{i > 0 && ', '}{c.replace(/\/\w\w$/, '')} ({q})</Fragment>)}.</li>
+          )}
+          {tipo === 'ramo' && ufsTopo.length > 1 && (
+            <li>Estados com mais licitações do ramo na lista: {ufsTopo.map(([uf, q], i) => <Fragment>{i > 0 && ', '}{estadoPorUf[uf] ? <a href={`/licitacoes/${estadoPorUf[uf].slug}/`}>{estadoPorUf[uf].nome}</a> : uf} ({q})</Fragment>)}.</li>
+          )}
+        </ul>
+        {grupo.mais && (
+          <p>
+            Esta página mostra só as primeiras da fila. Para ver todas, clique em <strong>Ver mais licitações</strong> ou use a busca
+            acima{tipo === 'estado' ? ', filtrando pela sua cidade ou pelo que você vende' : ', filtrando pelo seu estado'}.
+          </p>
+        )}
+      </Fragment>
+    )}
+
+    {tipo === 'estado' ? (
+      <Fragment>
+        <h2>Como vender para prefeituras e órgãos públicos {nome}</h2>
+        <p>
+          {estado!.uf === 'DF'
+            ? 'O Distrito Federal não tem municípios: as compras locais são do Governo do Distrito Federal, de suas secretarias e administrações regionais, além dos muitos órgãos federais sediados em Brasília.'
+            : `${estado!.nome} tem ${estado!.municipios} municípios, e cada prefeitura, câmara, fundo municipal e consórcio compra por conta própria. Somam-se a elas o governo estadual, as universidades e os órgãos federais com sede em ${estado!.capital} e no interior.`}
+          {' '}Desde a Lei 14.133/2021, todos são obrigados a publicar as compras no PNCP, e é de lá que vem esta lista.
+        </p>
+        <p>
+          Para começar, tenha o CNPJ com a atividade certa e as certidões em dia: federal, FGTS, trabalhista, estadual (da Secretaria
+          da Fazenda {estado!.uf === 'DF' ? 'do DF' : `${estado!.prep} ${estado!.nome}`}) e municipal. Depois, faça o cadastro no sistema de compras que o edital indicar (Compras.gov.br,
+          BLL, Licitanet, BNC ou o portal próprio do órgão). As <a href="/licitacoes/dispensa-eletronica/">dispensas eletrônicas</a> são
+          o caminho mais simples para MEI e pequenas empresas: valor menor, disputa de poucos dias e menos papelada.
+        </p>
+        <p>
+          Prefeituras do interior costumam ter menos concorrentes que a capital, principalmente em itens do dia a dia, como
+          <a href="/licitacoes/material-de-limpeza/">material de limpeza</a>, <a href="/licitacoes/generos-alimenticios/">alimentos</a>,
+          <a href="/licitacoes/material-de-escritorio-e-grafica/">papelaria e gráfica</a> e <a href="/licitacoes/veiculos-e-pecas/">peças e manutenção de veículos</a>.
+        </p>
+      </Fragment>
+    ) : (
+      <Fragment>
+        <h2>Dicas para vender {ramo!.termo} para o governo</h2>
+        <p>{ramo!.dica}</p>
+        <p>
+          Antes de enviar proposta, confira no edital o prazo de entrega, o local, a forma de pagamento e os documentos de
+          habilitação. MEI, microempresas e empresas de pequeno porte têm vantagens pela LC 123/2006: itens exclusivos até
+          R$ 80 mil, prazo extra para acertar certidões e preferência no empate. Para achar as do seu estado, use o filtro
+          de estado na busca acima ou veja as <a href="/licitacoes/">licitações abertas em todo o Brasil</a>.
+        </p>
+      </Fragment>
+    )}
+
+    <p class="notice small">
+      As informações vêm do PNCP como os órgãos publicaram. Prazos, valores e condições podem mudar: confira sempre o edital
+      original antes de enviar proposta. O Renda Online não tem vínculo com o governo.
+    </p>
+  </article>
+
+  <LinksLicitacoes atual={Astro.params.slug} />
+</BaseLayout>

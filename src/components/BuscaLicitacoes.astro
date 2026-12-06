@@ -1,13 +1,27 @@
 ---
 // Busca de licitações abertas (dados do PNCP guardados pelo Worker licitacoes-api).
-// Usada em /licitacoes/ e /licitacoes/dispensa-eletronica/ (esta já abre filtrando dispensas).
-import { LICITACOES_API } from '../consts';
+// Usada em /licitacoes/, /licitacoes/dispensa-eletronica/ (esta já abre filtrando dispensas)
+// e nas páginas fixas por estado e por ramo, que já trazem a lista do dia no HTML (prop `itens`).
+import { LICITACOES_API, ADSENSE_SLOT_LICITACOES } from '../consts';
+import AdSlot from './AdSlot.astro';
+import CardLicitacao from './licitacoes/CardLicitacao.astro';
+import { fmtData, type Edital } from '../lib/licitacoes-dados';
 
 interface Props {
   /** Abre com o filtro "só dispensas" ligado. */
   soDispensa?: boolean;
+  /** Filtros já preenchidos no formulário. */
+  uf?: string;
+  q?: string;
+  /** Lista pronta (páginas fixas). Com ela, a página não busca sozinha ao abrir: mostra o HTML do build. */
+  itens?: Edital[];
+  /** Quando a lista pronta foi gerada. */
+  geradoEm?: Date | null;
 }
-const { soDispensa = false } = Astro.props;
+const { soDispensa = false, uf: ufInicial = '', q: qInicial = '', itens, geradoEm } = Astro.props;
+const estatico = Array.isArray(itens);
+/** Depois de quantas licitações entra o anúncio. */
+const ANTES_DO_ANUNCIO = 6;
 
 const UFS = 'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ');
 const MODS: [number, string][] = [
@@ -28,15 +42,15 @@ const MODS: [number, string][] = [
 const ATALHOS = ['material de limpeza', 'material de escritório', 'gêneros alimentícios', 'manutenção', 'informática', 'gráfica', 'uniformes', 'eventos'];
 ---
 
-<section class="tool-box lic" aria-label="Buscar licitações" data-api={LICITACOES_API}>
+<section class="tool-box lic" aria-label="Buscar licitações" data-api={LICITACOES_API} data-estatico={estatico ? '1' : undefined}>
   <form class="calc-form" id="lic-f" novalidate>
     <label class="full">Palavras no objeto
-      <input name="q" type="search" placeholder="Ex.: material de limpeza, merenda, pintura" autocomplete="off" />
+      <input name="q" type="search" placeholder="Ex.: material de limpeza, merenda, pintura" autocomplete="off" value={qInicial} />
     </label>
     <label>Estado
       <select name="uf">
         <option value="">Todo o Brasil</option>
-        {UFS.map((u) => <option>{u}</option>)}
+        {UFS.map((u) => <option selected={u === ufInicial}>{u}</option>)}
       </select>
     </label>
     <label>Cidade <span class="hint">opcional</span>
@@ -65,9 +79,27 @@ const ATALHOS = ['material de limpeza', 'material de escritório', 'gêneros ali
 </section>
 
 <div class="lic-res" id="lic-res" aria-live="polite">
-  <p class="lic-status" id="lic-status"></p>
-  <ol class="lic-lista" id="lic-lista"></ol>
-  <button class="btn btn-outline" type="button" id="lic-mais" hidden>Ver mais licitações</button>
+  <p class="lic-status" id="lic-status">
+    {estatico && itens!.length > 0 && (
+      <Fragment><strong>{itens!.length}</strong> licitações abertas, da que encerra primeiro para a última.{geradoEm && ` Lista de ${fmtData(geradoEm)}.`}</Fragment>
+    )}
+  </p>
+  <ol class="lic-lista" id="lic-lista">
+    {estatico && itens!.slice(0, ANTES_DO_ANUNCIO).map((x) => <CardLicitacao x={x} />)}
+    {estatico && itens!.length === 0 && (
+      <li class="lic-vazio">Nenhuma licitação aberta nesta lista agora. Clique em "Buscar licitações" para ver a busca ao vivo ou cadastre o alerta abaixo.</li>
+    )}
+  </ol>
+  {ADSENSE_SLOT_LICITACOES && (
+    <div class="lic-pub" id="lic-pub" hidden={!estatico || itens!.length <= ANTES_DO_ANUNCIO}>
+      <p class="lic-pub__r">Publicidade</p>
+      <AdSlot slot={ADSENSE_SLOT_LICITACOES} />
+    </div>
+  )}
+  <ol class="lic-lista" id="lic-lista2" start={ANTES_DO_ANUNCIO + 1}>
+    {estatico && itens!.slice(ANTES_DO_ANUNCIO).map((x) => <CardLicitacao x={x} />)}
+  </ol>
+  <button class="btn btn-outline" type="button" id="lic-mais" hidden={!estatico || itens!.length === 0}>Ver mais licitações (busca ao vivo)</button>
 </div>
 
 <aside class="lead-box lead-box--box lic-alerta" id="alerta" aria-labelledby="lic-alerta-t">
@@ -130,6 +162,8 @@ const ATALHOS = ['material de limpeza', 'material de escritório', 'gêneros ali
   .lic-lista :global(.lic-vazio) { display: block; padding: 1.2rem; text-align: center; color: var(--text-muted); border-style: dashed; }
   .btn-outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); font: inherit; cursor: pointer; }
   .btn-outline:hover { color: var(--on-accent); }
+  .lic-pub { margin: 1.5rem 0; padding: 0.75rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); min-height: 120px; }
+  .lic-pub__r { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 0 0 0.4rem; text-align: center; }
   .lic-alerta { max-width: var(--content); margin: 2rem auto; }
   .lic-select { font: inherit; font-weight: 400; padding: 0.65em 0.8em; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); width: 100%; }
   @media (max-width: 34rem) {
@@ -150,6 +184,10 @@ const ATALHOS = ['material de limpeza', 'material de escritório', 'gêneros ali
   const API = caixa.dataset.api!;
   const f = document.getElementById('lic-f') as HTMLFormElement;
   const lista = document.getElementById('lic-lista')!;
+  const lista2 = document.getElementById('lic-lista2')!;
+  const pub = document.getElementById('lic-pub');
+  const ANTES_DO_ANUNCIO = 6;
+  const estatico = caixa.dataset.estatico === '1';
   const statusEl = document.getElementById('lic-status')!;
   const mais = document.getElementById('lic-mais') as HTMLButtonElement;
   const campo = (n: string) => f.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
@@ -181,6 +219,17 @@ const ATALHOS = ['material de limpeza', 'material de escritório', 'gêneros ali
   let offset = 0;
   let consulta = '';
   let carregando = false;
+  /** Página fixa ainda mostrando a lista do build (o botão "ver mais" troca pela busca ao vivo). */
+  let listaDoBuild = estatico;
+
+  const qtd = () => lista.children.length + lista2.children.length;
+  /** Primeiras licitações na lista de cima, o resto abaixo do anúncio. */
+  function acrescentar(html: string) {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    for (const li of [...t.content.children]) (lista.children.length < ANTES_DO_ANUNCIO ? lista : lista2).appendChild(li);
+    if (pub) pub.hidden = lista2.children.length === 0;
+  }
 
   function filtros() {
     const p = new URLSearchParams();
@@ -200,6 +249,9 @@ const ATALHOS = ['material de limpeza', 'material de escritório', 'gêneros ali
       consulta = filtros().toString();
       statusEl.textContent = 'Buscando licitações abertas...';
       lista.innerHTML = '';
+      lista2.innerHTML = '';
+      if (pub) pub.hidden = true;
+      listaDoBuild = false;
       history.replaceState(null, '', consulta ? `${location.pathname}?${consulta}` : location.pathname);
       try { localStorage.setItem('lic-filtros', consulta); } catch {}
     }
@@ -207,9 +259,9 @@ const ATALHOS = ['material de limpeza', 'material de escritório', 'gêneros ali
       const r = await fetch(`${API}/api/editais?${consulta}${consulta ? '&' : ''}offset=${offset}`);
       if (!r.ok) throw new Error(String(r.status));
       const d: { itens: Edital[]; mais: boolean; base: { n: number; em: string } | null } = await r.json();
-      lista.insertAdjacentHTML('beforeend', d.itens.map(card).join(''));
+      acrescentar(d.itens.map(card).join(''));
       offset += d.itens.length;
-      const n = lista.children.length;
+      const n = qtd();
       const base = d.base ? ` Base com ${d.base.n.toLocaleString('pt-BR')} licitações abertas, atualizada ${new Date(d.base.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : '';
       if (!n) {
         lista.innerHTML = '<li class="lic-vazio">Nenhuma licitação aberta com esses filtros agora. Tente menos palavras, outro estado ou cadastre o alerta abaixo para ser avisado quando aparecer.</li>';
@@ -234,7 +286,7 @@ const ATALHOS = ['material de limpeza', 'material de escritório', 'gêneros ali
     if (ufAlerta && !ufAlerta.value) ufAlerta.value = campo('uf').value;
     if (intAlerta && !intAlerta.value) intAlerta.value = campo('q').value.trim();
   });
-  mais.addEventListener('click', () => buscar(false));
+  mais.addEventListener('click', () => buscar(listaDoBuild));
   document.querySelectorAll<HTMLButtonElement>('.lic-chip').forEach((b) =>
     b.addEventListener('click', () => {
       campo('q').value = b.dataset.q || '';
@@ -242,14 +294,36 @@ const ATALHOS = ['material de limpeza', 'material de escritório', 'gêneros ali
     }),
   );
 
+  // Página fixa: mantém a lista do build (é o que o Google lê), só acerta os dias e tira as que já encerraram.
+  function acertarPrazos() {
+    for (const li of document.querySelectorAll<HTMLElement>('#lic-res li[data-enc]')) {
+      const fim = dataBR(li.dataset.enc || null);
+      if (!fim) continue;
+      const horas = (fim.getTime() - Date.now()) / 36e5;
+      if (horas <= 0) { li.remove(); continue; }
+      const dias = Math.max(0, Math.ceil(horas / 24));
+      const box = li.querySelector('.lic-prazo')!;
+      box.classList.toggle('urg', horas < 72);
+      box.innerHTML = horas < 24 ? '<b>hoje</b><span>encerra</span>' : `<b>${dias}</b><span>${dias === 1 ? 'dia' : 'dias'}</span>`;
+    }
+    // Se a de cima encerrou, sobe uma de baixo para o anúncio continuar entre licitações.
+    while (lista.children.length < ANTES_DO_ANUNCIO && lista2.children.length) lista.appendChild(lista2.children[0]);
+    if (pub) pub.hidden = lista2.children.length === 0;
+  }
+
   // Abre com os filtros da URL (links compartilhados) ou da última busca.
   const inicial = new URLSearchParams(location.search.length > 1 ? location.search : (() => { try { return localStorage.getItem('lic-filtros') || ''; } catch { return ''; } })());
   const temFiltroDaPagina = campo('mod').value !== '';
-  for (const k of CAMPOS) {
-    const v = inicial.get(k);
-    if (v != null && !(temFiltroDaPagina && k === 'mod' && !location.search)) campo(k).value = v;
+  const buscaNaUrl = CAMPOS.some((k) => new URLSearchParams(location.search).has(k));
+  if (estatico && !buscaNaUrl) {
+    acertarPrazos();
+  } else {
+    for (const k of CAMPOS) {
+      const v = inicial.get(k);
+      if (v != null && !(temFiltroDaPagina && k === 'mod' && !location.search)) campo(k).value = v;
+    }
+    buscar(true);
   }
-  buscar(true);
 
   // ---------- alerta no WhatsApp ----------
   const af = document.getElementById('lic-alerta-f') as HTMLFormElement;
