@@ -368,4 +368,4 @@ export const LICITACOES_API = 'https://licitacoes-api.contato-255.workers.dev';
 // Bloco de anúncio entre os resultados da busca de licitações (depois da 6ª licitação).
 // Crie um bloco "de display" responsivo no AdSense (Anúncios > Por bloco de anúncios) e cole aqui só o número do data-ad-slot.
 // Vazio = sem bloco manual (os anúncios automáticos continuam funcionando normalmente).
-export const ADSENSE_SLOT_LICITACOES = '';
+export const ADSENSE_SLOT_LICITACOES = '3646831348';
