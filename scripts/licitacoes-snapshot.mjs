@@ -99,8 +99,10 @@ for (const r of RAMOS) {
     try {
       const vistos = new Map();
       let algumMais = false;
-      for (const q of r.consultas) {
-        const d = await editais({ q });
+      // A primeira consulta (a principal do ramo) é lida em 2 páginas; as outras completam com sinônimos.
+      const pedidos = [{ q: r.consultas[0], offset: '30' }, ...r.consultas.map((q) => ({ q }))];
+      for (const p of pedidos) {
+        const d = await editais(p);
         algumMais ||= d.mais;
         for (const x of d.itens) if (r.filtro.test(normTexto(x.objeto))) vistos.set(x.id, x);
       }

@@ -39,7 +39,7 @@ export const ESTADOS = [
 ].map((e) => ({ ...e, slug: slugify(e.nome) }));
 
 /**
- * Ramos com página própria. `consultas` vão para a API (cada palavra é um filtro E, sem acento; radicais pegam plural).
+ * Ramos com página própria. `consultas` (a primeira é lida em 2 páginas de 30) vão para a API (cada palavra é um filtro E, sem acento; radicais pegam plural).
  * `filtro` confere o objeto do edital (sem acento, minúsculo), porque a API também procura nas informações complementares.
  */
 export const RAMOS = [
@@ -101,8 +101,8 @@ export const RAMOS = [
     slug: 'uniformes',
     nome: 'Uniformes e confecção',
     termo: 'uniformes',
-    consultas: ['uniforme', 'fardamento', 'camiseta', 'confeccao'],
-    filtro: /(uniforme|fardamento|camiset|confeccao|vestuario|jaleco|\bepis?\b|calcados)/,
+    consultas: ['uniforme', 'fardamento', 'camiseta', 'vestuario'],
+    filtro: /(uniforme|fardamento|camiset|confeccao de (roupa|uniforme|camiset|farda|vestuario|jaleco)|vestuario|jaleco|\bepis?\b|calcados)/,
     quemCompra: 'Escolas (kit uniforme), guardas municipais, secretarias de saúde e obras, times e eventos compram camisetas, jalecos, fardas, calçados e equipamentos de proteção.',
     dica: 'Costuma haver exigência de amostra e de prazo de entrega curto antes do início das aulas. Confecções pequenas podem disputar lotes exclusivos para ME/EPP (até R$ 80 mil por item).',
   },
@@ -120,7 +120,7 @@ export const RAMOS = [
     nome: 'Combustíveis',
     termo: 'combustíveis',
     consultas: ['combustive', 'gasolina', 'diesel', 'lubrificante'],
-    filtro: /(combustive|gasolina|diesel|etanol|lubrificante|gas de cozinha|glp)/,
+    filtro: /((fornecimento|aquisicao|abastecimento|compra|registro de precos)[^.;]{0,60}(combustive|gasolina|diesel|etanol|lubrificante|gas de cozinha|glp)|^(combustive|gasolina|oleo diesel|lubrificante))/,
     quemCompra: 'Prefeituras, câmaras, fundos de saúde e consórcios compram gasolina, diesel e etanol para a frota, além de óleo lubrificante e gás de cozinha (GLP).',
     dica: 'Para a frota, o edital costuma exigir posto no próprio município ou a poucos quilômetros, o que favorece postos locais. Gás de cozinha e lubrificantes têm disputas menores e boas para revendas.',
   },
