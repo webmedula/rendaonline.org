@@ -5,3 +5,5 @@ node_modules/
 .env.*
 .DS_Store
 npm-debug.log*
+# Licitações do dia para as páginas fixas (gerado no deploy por scripts/licitacoes-snapshot.mjs)
+src/data/licitacoes-snapshot.json

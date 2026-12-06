@@ -1,0 +1,39 @@
+---
+// Links para as páginas fixas de licitações por estado e por ramo (ligação interna entre elas e a busca).
+import { ESTADOS, RAMOS } from '../../lib/licitacoes-paginas.mjs';
+
+interface Props {
+  /** Página atual, para não linkar para ela mesma. */
+  atual?: string;
+  mostrar?: 'ambos' | 'estados' | 'ramos';
+}
+const { atual, mostrar = 'ambos' } = Astro.props;
+---
+
+<nav class="lic-links-grade" aria-label="Licitações por estado e por ramo">
+  {mostrar !== 'estados' && (
+    <Fragment>
+      <h2>Licitações abertas por ramo</h2>
+      <ul>
+        {RAMOS.map((r) => <li>{r.slug === atual ? <strong>{r.nome}</strong> : <a href={`/licitacoes/${r.slug}/`}>{r.nome}</a>}</li>)}
+        <li><a href="/licitacoes/dispensa-eletronica/">Só dispensas eletrônicas</a></li>
+      </ul>
+    </Fragment>
+  )}
+  {mostrar !== 'ramos' && (
+    <Fragment>
+      <h2>Licitações abertas por estado</h2>
+      <ul class="lic-links-ufs">
+        {ESTADOS.map((e) => <li>{e.slug === atual ? <strong>{e.nome}</strong> : <a href={`/licitacoes/${e.slug}/`}>{e.nome}</a>}</li>)}
+      </ul>
+    </Fragment>
+  )}
+</nav>
+
+<style>
+  .lic-links-grade { max-width: var(--content); margin: 2rem auto; }
+  .lic-links-grade h2 { font-size: 1.2rem; margin: 1.5rem 0 0.6rem; }
+  .lic-links-grade ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.35rem 1rem; }
+  .lic-links-grade .lic-links-ufs { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+  .lic-links-grade li { font-size: 0.95rem; }
+</style>
