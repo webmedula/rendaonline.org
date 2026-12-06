@@ -11,7 +11,7 @@ const faq = [
   },
   {
     q: 'O que é o divisor 210?',
-    a: 'É o número de horas mensais usado para achar o valor da hora de quem trabalha 42 horas por semana: 42 horas ÷ 6 dias × 30 dias = 210. Ele substitui o divisor 220 desde 15 de dezembro de 2026, quando o limite semanal caiu de 44 para 42 horas. Em dezembro de 2027, com 40 horas, o divisor passa a 200.',
+    a: 'É o número de horas mensais usado para achar o valor da hora de quem trabalha 42 horas por semana: 42 horas ÷ 6 dias × 30 dias = 210. Ele substitui o divisor 220 desde 16 de dezembro de 2026, quando o limite semanal caiu de 44 para 42 horas. Em dezembro de 2027, com 40 horas, o divisor passa a 200.',
   },
   {
     q: 'A hora extra ficou mais cara com o fim da escala 6x1?',
@@ -37,7 +37,7 @@ const faq = [
   title="Calculadora de hora extra 2026: divisor 210 e 50% ou 100%"
   description="Calcule o valor da hora extra com 50% e 100%, já com o novo divisor 210 da jornada de 42 horas (fim da escala 6x1). Inclui DSR sobre horas extras."
   h1="Calculadora de hora extra (com o novo divisor 210)"
-  lead="Informe o salário e quantas horas extras fez no mês. O cálculo já usa a jornada de 42 horas semanais, em vigor desde 15/12/2026, e mostra também o reflexo no descanso semanal."
+  lead="Informe o salário e quantas horas extras fez no mês. O cálculo já usa a jornada de 42 horas semanais, em vigor desde 16/12/2026, e mostra também o reflexo no descanso semanal."
   selo="Regra nova: 42h semanais, divisor 210"
   faq={faq}
 >
@@ -81,7 +81,7 @@ const faq = [
 
   <h2>O que mudou com a jornada de 42 horas</h2>
   <p>
-    A Emenda Constitucional 141/2026 reduziu o limite semanal de 44 para 42 horas em 15 de dezembro de 2026, sem redução de salário,
+    A Emenda Constitucional 141/2026 reduziu o limite semanal de 44 para 42 horas em 16 de dezembro de 2026, sem redução de salário,
     e prevê 40 horas a partir de dezembro de 2027. Com menos horas no mês e o mesmo salário, cada hora vale mais. Veja o efeito
     para um salário de R$ 3.000 e 10 horas extras com 50%:
   </p>
@@ -89,7 +89,7 @@ const faq = [
     <thead><tr><th>Jornada</th><th>Divisor</th><th>Hora normal</th><th>Hora extra 50%</th><th>10 horas extras</th></tr></thead>
     <tbody>
       {ex.map((e) => (
-        <tr><td>{e.d === 220 ? '44h (até 14/12/2026)' : e.d === 210 ? '42h (atual)' : '40h (dez/2027)'}</td><td>{e.d}</td><td>{brl(e.valorHora)}</td><td>{brl(e.hora50)}</td><td>{brl(e.v50)}</td></tr>
+        <tr><td>{e.d === 220 ? '44h (até 15/12/2026)' : e.d === 210 ? '42h (atual)' : '40h (dez/2027)'}</td><td>{e.d}</td><td>{brl(e.valorHora)}</td><td>{brl(e.hora50)}</td><td>{brl(e.v50)}</td></tr>
       ))}
     </tbody>
   </table>

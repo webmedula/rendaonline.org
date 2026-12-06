@@ -1,12 +1,12 @@
 // Jornada de trabalho depois da Emenda Constitucional 141/2026 (fim da escala 6x1).
 // Promulgada em 16/10/2026: 60 dias depois o limite cai para 42h semanais com 2 repousos; 12 meses depois, 40h.
-// Fontes: Agência Brasil (16/10/2026) e texto da emenda. Rever quando sair regulamentação nova.
+// Data de início 16/12/2026 conforme decreto de 19/11/2026 (Folha PE, IstoÉ Dinheiro 30/11/2026). Fontes: Agência Brasil (16/10/2026) e texto da emenda. Rever quando sair regulamentação nova.
 import { dataUTC, feriadosNacionais, ultimoDia } from './feriados';
 
 export const FASES = [
-  { ate: '2026-12-14', limite: 44, divisor: 220, rotulo: 'até 14/12/2026' },
-  { ate: '2027-12-14', limite: 42, divisor: 210, rotulo: 'de 15/12/2026 a dezembro de 2027' },
-  { ate: '9999-12-31', limite: 40, divisor: 200, rotulo: 'a partir de dezembro de 2027' },
+  { ate: '2026-12-15', limite: 44, divisor: 220, rotulo: 'até 15/12/2026' },
+  { ate: '2027-12-15', limite: 42, divisor: 210, rotulo: 'de 16/12/2026 a 15/12/2027' },
+  { ate: '9999-12-31', limite: 40, divisor: 200, rotulo: 'a partir de 16/12/2027' },
 ] as const;
 
 export function faseEm(data: string) {
@@ -132,7 +132,7 @@ export function avisos(r: ResumoMes): { nivel: 'ok' | 'atencao'; texto: string }
     a.push({ nivel: 'atencao', texto: `A média de ${h(r.mediaSemanal)} por semana passa do limite de ${r.limite}h. São cerca de ${h(r.horasAcima)} no mês que devem ser pagas como hora extra ou compensadas.` });
   else a.push({ nivel: 'ok', texto: `A média de ${h(r.mediaSemanal)} por semana está dentro do limite de ${r.limite}h.` });
   if (r.minFolgasSemana < 2)
-    a.push({ nivel: 'atencao', texto: `Há semana com menos de 2 folgas. Desde 15/12/2026 a regra geral são 2 repousos por semana; menos que isso só com acordo ou convenção coletiva que compense as folgas no mesmo mês.` });
+    a.push({ nivel: 'atencao', texto: `Há semana com menos de 2 folgas. Desde 16/12/2026 a regra geral são 2 repousos por semana; menos que isso só com acordo ou convenção coletiva que compense as folgas no mesmo mês.` });
   else a.push({ nivel: 'ok', texto: 'Todas as semanas têm pelo menos 2 folgas, como pede a regra nova.' });
   if (r.maxSeguidos > 6) a.push({ nivel: 'atencao', texto: `São ${r.maxSeguidos} dias seguidos de trabalho. Folga só depois do 7º dia consecutivo costuma gerar pagamento em dobro (OJ 410 do TST).` });
   if (r.domingos && r.domingosDeFolga === 0) a.push({ nivel: 'atencao', texto: 'Nenhum domingo de folga no mês. A Constituição pede que um dos repousos seja de preferência no domingo; confira o rodízio previsto na convenção da categoria.' });
