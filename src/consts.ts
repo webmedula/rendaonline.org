@@ -237,6 +237,18 @@ export const TOOLS = [
     summary: 'Descubra a taxa real do seu empréstimo, quanto ainda vai pagar de juros e quanto economiza com portabilidade.',
   },
   {
+    slug: 'escala-de-trabalho',
+    name: 'Escala de trabalho: folgas e horas (5x2, 6x1, 12x36)',
+    short: 'Escala de trabalho',
+    summary: 'Monte a escala do mês, veja folgas e horas por semana e confira se cabe na regra nova de 42 horas e 2 folgas.',
+  },
+  {
+    slug: 'calculadora-hora-extra',
+    name: 'Calculadora de hora extra',
+    short: 'Hora extra',
+    summary: 'Valor da hora extra com 50% e 100%, já com o novo divisor 210 da jornada de 42 horas, e o reflexo no DSR.',
+  },
+  {
     slug: 'calculadora-rescisao',
     name: 'Calculadora de rescisão',
     short: 'Rescisão',
@@ -253,6 +265,18 @@ export const TOOLS = [
     name: 'Calculadora de férias',
     short: 'Férias',
     summary: 'Férias com 1/3, venda de 10 dias (abono) e adiantamento do 13º, com o líquido a receber.',
+  },
+  {
+    slug: 'calculadora-seguro-desemprego',
+    name: 'Calculadora de seguro-desemprego',
+    short: 'Seguro-desemprego',
+    summary: 'Valor de cada parcela e quantas parcelas você recebe, pela tabela oficial do ano.',
+  },
+  {
+    slug: 'calculadora-dias-uteis',
+    name: 'Calculadora de dias úteis',
+    short: 'Dias úteis',
+    summary: 'Conte os dias úteis entre duas datas, descontando fins de semana e feriados nacionais e estaduais.',
   },
   {
     slug: 'calculadora-juros-compostos',

@@ -1,0 +1,137 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { brl } from '../../lib/calc';
+import { SD, seguroDesemprego } from '../../lib/jornada';
+
+const ex = seguroDesemprego([3000, 3000, 3000], 18, 1);
+const faq = [
+  {
+    q: `Qual o valor máximo do seguro-desemprego em ${SD.ano}?`,
+    a: `A parcela máxima é de ${brl(SD.teto)}, paga a quem tinha média salarial acima de ${brl(SD.faixa2)}. A parcela mínima é o salário mínimo, ${brl(SD.piso)}.`,
+  },
+  {
+    q: 'Quantas parcelas eu recebo?',
+    a: 'De 3 a 5, conforme os meses trabalhados e se é o primeiro pedido. Na primeira solicitação: 4 parcelas para quem trabalhou de 12 a 23 meses e 5 parcelas para 24 meses ou mais. Na segunda: 3 parcelas de 9 a 11 meses, 4 de 12 a 23 e 5 a partir de 24. Da terceira em diante: 3 parcelas de 6 a 11 meses, 4 de 12 a 23 e 5 a partir de 24.',
+  },
+  {
+    q: 'Quem tem direito ao seguro-desemprego?',
+    a: 'Quem foi demitido sem justa causa, não tem outra renda para sustentar a família e não recebe benefício do INSS (exceto pensão por morte e auxílio-acidente). Quem pede demissão, é demitido por justa causa ou faz acordo de demissão não tem direito.',
+  },
+  {
+    q: 'Qual o prazo para pedir?',
+    a: 'Do 7º ao 120º dia depois da demissão, para trabalhadores formais. O pedido é feito pelo aplicativo Carteira de Trabalho Digital, pelo portal gov.br ou nas unidades do Sine.',
+  },
+  {
+    q: 'Como é calculada a média salarial?',
+    a: 'É a média dos três últimos salários antes da demissão. Se você trabalhou só dois meses completos, usa a média dos dois; se só um, vale esse salário.',
+  },
+  {
+    q: 'MEI tem direito ao seguro-desemprego?',
+    a: 'Ter um CNPJ de MEI aberto não bloqueia o benefício sozinho, mas o governo pode negar se entender que o MEI gera renda suficiente. Quem tem MEI sem faturamento costuma conseguir comprovando isso no recurso.',
+  },
+];
+---
+
+<ToolLayout
+  slug="calculadora-seguro-desemprego"
+  title={`Calculadora de seguro-desemprego ${SD.ano}: valor e parcelas`}
+  description={`Calcule o valor da parcela do seguro-desemprego em ${SD.ano} e quantas parcelas você recebe, com a tabela oficial do Ministério do Trabalho. Grátis e sem cadastro.`}
+  h1={`Calculadora de seguro-desemprego ${SD.ano}`}
+  lead="Informe os três últimos salários e o tempo trabalhado para ver o valor de cada parcela e quantas você tem direito a receber."
+  selo={`Tabela oficial do MTE de ${SD.ano}`}
+  faq={faq}
+>
+  <Fragment slot="calc">
+    <form class="calc-form" id="f" novalidate>
+      <label>Último salário (R$)
+        <input name="s1" inputmode="decimal" placeholder="Ex.: 2.800,00" autocomplete="off" />
+      </label>
+      <label>Penúltimo salário (R$)
+        <input name="s2" inputmode="decimal" placeholder="Ex.: 2.800,00" autocomplete="off" />
+      </label>
+      <label>Antepenúltimo salário (R$)
+        <input name="s3" inputmode="decimal" placeholder="Ex.: 2.800,00" autocomplete="off" />
+      </label>
+      <label>Meses trabalhados com carteira <span class="hint">nos últimos 36 meses</span>
+        <input name="meses" type="number" min="0" max="36" inputmode="numeric" placeholder="Ex.: 18" />
+      </label>
+      <label>Quantas vezes já pediu o seguro
+        <select name="sol">
+          <option value="1">É a primeira vez</option>
+          <option value="2">É a segunda vez</option>
+          <option value="3">Terceira vez ou mais</option>
+        </select>
+      </label>
+      <button class="btn full" type="submit">Calcular seguro-desemprego</button>
+    </form>
+    <div class="calc-result" id="r" hidden aria-live="polite"></div>
+  </Fragment>
+
+  <h2>Tabela do seguro-desemprego {SD.ano}</h2>
+  <p>
+    O valor da parcela depende da média dos três últimos salários. A tabela abaixo vale desde 11 de janeiro de {SD.ano}
+    (<a href="https://agenciagov.ebc.com.br/noticias/202601/mte-reajusta-valores-do-beneficio-seguro-desemprego" rel="noopener" target="_blank">Ministério do Trabalho e Emprego</a>)
+    e é reajustada todo mês de janeiro.
+  </p>
+  <table>
+    <thead><tr><th>Média salarial</th><th>Valor da parcela</th></tr></thead>
+    <tbody>
+      <tr><td>Até {brl(SD.faixa1)}</td><td>Média × 0,8</td></tr>
+      <tr><td>De {brl(SD.faixa1 + 0.01)} a {brl(SD.faixa2)}</td><td>O que passar de {brl(SD.faixa1)} × 0,5 + {brl(SD.soma)}</td></tr>
+      <tr><td>Acima de {brl(SD.faixa2)}</td><td>{brl(SD.teto)} (teto)</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Nenhuma parcela fica abaixo do salário mínimo ({brl(SD.piso)}). Exemplo: média de R$ 3.000 e 18 meses de carteira no
+    primeiro pedido dão {ex.parcelas} parcelas de <strong>{brl(ex.parcela)}</strong>, total de {brl(ex.total)}.
+  </p>
+
+  <h2>Quantas parcelas por tempo de trabalho</h2>
+  <table>
+    <thead><tr><th>Solicitação</th><th>Meses trabalhados</th><th>Parcelas</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="2">1ª</td><td>12 a 23</td><td>4</td></tr>
+      <tr><td>24 ou mais</td><td>5</td></tr>
+      <tr><td rowspan="3">2ª</td><td>9 a 11</td><td>3</td></tr>
+      <tr><td>12 a 23</td><td>4</td></tr>
+      <tr><td>24 ou mais</td><td>5</td></tr>
+      <tr><td rowspan="3">3ª em diante</td><td>6 a 11</td><td>3</td></tr>
+      <tr><td>12 a 23</td><td>4</td></tr>
+      <tr><td>24 ou mais</td><td>5</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Guias relacionados</h2>
+  <ul>
+    <li><a href="/ferramentas/calculadora-rescisao/">Calculadora de rescisão: confira o acerto antes de assinar</a></li>
+    <li><a href="/ferramentas/calculadora-juros-divida/">Calculadora de juros da dívida e portabilidade</a></li>
+    <li><a href="/trabalho-online/">Sites para trabalhar online enquanto procura emprego</a></li>
+  </ul>
+</ToolLayout>
+
+<script>
+  import { brl } from '../../lib/calc';
+  import { seguroDesemprego } from '../../lib/jornada';
+  import { bind, hero, num, table } from '../../lib/ui';
+  const f = document.getElementById('f') as HTMLFormElement;
+  const r = document.getElementById('r') as HTMLElement;
+  const el = (n: string) => f.elements.namedItem(n) as HTMLInputElement;
+  bind(f, r, () => {
+    const sal = [num(el('s1')), num(el('s2')), num(el('s3'))];
+    if (!sal.some((s) => s > 0)) throw new Error('Digite pelo menos o último salário.');
+    const meses = Math.floor(num(el('meses')));
+    const d = seguroDesemprego(sal, meses, Number(el('sol').value) as 1 | 2 | 3);
+    if (!d.parcelas)
+      return `<p class="calc-error">Com ${meses} ${meses === 1 ? 'mês' : 'meses'} de trabalho você ainda não tem direito nesta solicitação: o mínimo é de ${d.minimo} meses. Se tivesse direito, a parcela seria de ${brl(d.parcela)}.</p>`;
+    return (
+      hero('Valor de cada parcela', d.parcela, `${d.parcelas} parcelas · total de ${brl(d.total)}`) +
+      table([
+        ['Média dos salários informados', d.media],
+        ['Valor da parcela', d.parcela, 'total'],
+        ['Número de parcelas', String(d.parcelas)],
+        ['Total a receber', d.total, 'total'],
+      ]) +
+      `<p class="result-note">Peça do 7º ao 120º dia depois da demissão, pelo aplicativo Carteira de Trabalho Digital ou pelo gov.br.</p>`
+    );
+  });
+</script>

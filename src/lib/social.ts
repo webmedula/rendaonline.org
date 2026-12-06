@@ -119,6 +119,30 @@ const FERRAMENTAS: Record<string, { gancho: string; texto: string; titulo: strin
     texto: 'A calculadora considera impostos, custos, férias e as horas que não dá para cobrar, e mostra o seu valor-hora mínimo.',
     prioridade: 7,
   },
+  'escala-de-trabalho': {
+    titulo: 'Sua escala cabe na regra nova?',
+    gancho: 'Acabou a escala 6x1: agora são 42 horas e 2 folgas por semana. Sua escala já está certa?',
+    texto: 'Monte a escala do mês (5x2, 6x1, 12x36 ou rodízio) e veja folgas, horas por semana e o que passa do limite. Tem também o quadro da equipe para quem organiza a escala da empresa. Grátis e sem cadastro.',
+    prioridade: 0.6,
+  },
+  'calculadora-hora-extra': {
+    titulo: 'Quanto vale sua hora extra agora?',
+    gancho: 'Com a jornada de 42 horas, sua hora extra ficou mais cara. Veja o valor novo 👇',
+    texto: 'O divisor passou de 220 para 210 e o salário não pode diminuir. Calcule a hora extra com 50% e 100% e o reflexo no descanso semanal. Grátis.',
+    prioridade: 1.5,
+  },
+  'calculadora-seguro-desemprego': {
+    titulo: 'Quanto você recebe de seguro-desemprego?',
+    gancho: 'Foi demitido? Veja o valor da parcela do seguro-desemprego e quantas você recebe.',
+    texto: 'Informe os três últimos salários e o tempo de carteira. A calculadora usa a tabela oficial e mostra o valor e o número de parcelas. Grátis e sem cadastro.',
+    prioridade: 4.5,
+  },
+  'calculadora-dias-uteis': {
+    titulo: 'Quantos dias úteis até a data?',
+    gancho: 'Prazo em dias úteis? Conte em segundos, já descontando os feriados.',
+    texto: 'Escolha as duas datas e veja dias úteis, corridos, sábados e domingos, com feriados nacionais e do seu estado. Grátis.',
+    prioridade: 9.5,
+  },
   'calculadora-juros-compostos': {
     titulo: 'Quanto seu dinheiro rende com juros compostos?',
     gancho: 'Quanto R$ 200 por mês viram em 10 anos? A resposta surpreende.',

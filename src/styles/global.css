@@ -1044,3 +1044,62 @@ button.btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .tx-bars__v { grid-area: v; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .tx-cta { border: 2px solid var(--accent); border-radius: 12px; padding: 1rem 1.1rem; margin: 1.5rem 0; background: var(--bg-soft); }
 .tx-cta p { margin: 0 0 0.8rem; }
+
+/* ---------- Escala de trabalho (/ferramentas/escala-de-trabalho/) ---------- */
+.esc-tabs { display: flex; gap: 0.4rem; margin-bottom: 1.1rem; border-bottom: 2px solid var(--border); }
+.esc-tabs button { font: inherit; font-weight: 700; padding: 0.6em 1em; border: 0; background: none; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; min-height: 2.75rem; }
+.esc-tabs button[aria-selected='true'] { color: var(--accent); border-bottom-color: var(--accent); }
+.esc-tabs button:focus-visible, .esc-q button:focus-visible, .esc-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.esc-folgas { border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.8rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0; }
+.esc-folgas legend { font-weight: 600; font-size: 0.95rem; padding: 0 0.3rem; }
+.esc-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 1rem; }
+.esc-cal__h { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
+.esc-cal__d { border-radius: 8px; padding: 0.35rem 0.2rem; text-align: center; min-height: 3.4rem; display: flex; flex-direction: column; justify-content: center; line-height: 1.15; border: 1px solid var(--border); }
+.esc-cal__d b { font-size: 1rem; }
+.esc-cal__d span { font-size: 0.68rem; }
+.esc-cal__d i { font-size: 0.6rem; font-style: normal; font-weight: 700; text-transform: uppercase; }
+.esc-cal__d.is-t { background: var(--bg); color: var(--text); }
+.esc-cal__d.is-f { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.esc-cal__d.is-fer { box-shadow: inset 0 0 0 2px #d98a00; }
+.esc-avs { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.4rem; }
+.esc-av { padding: 0.55rem 0.8rem 0.55rem 2.2rem; border-radius: 8px; font-size: 0.9rem; position: relative; background: var(--bg); border: 1px solid var(--border); }
+.esc-av::before { position: absolute; left: 0.75rem; top: 0.5rem; font-weight: 700; }
+.esc-av--ok::before { content: '✓'; color: var(--accent); }
+.esc-av--atencao { border-color: #d98a00; }
+.esc-av--atencao::before { content: '!'; color: #d98a00; }
+.esc-link { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.esc-scroll { overflow-x: auto; margin: 1rem 0 0.5rem; }
+.esc-titulo { margin: 1.2rem 0 0; }
+.esc-q { border-collapse: collapse; font-size: 0.8rem; width: max-content; min-width: 100%; background: var(--bg); }
+.esc-q th, .esc-q td { border: 1px solid var(--border); padding: 0; text-align: center; min-width: 1.75rem; }
+.esc-q thead th { padding: 0.25rem 0.15rem; font-weight: 700; }
+.esc-q thead th small { display: block; font-weight: 400; color: var(--text-muted); }
+.esc-q thead th.dom { color: #b42318; }
+.esc-q thead th.fer { background: #fbe9c4; color: #5c3b00; }
+.esc-q tbody th { text-align: left; padding: 0.25rem 0.5rem; white-space: nowrap; position: sticky; left: 0; background: var(--bg-soft); z-index: 1; }
+.esc-q tbody th small { color: var(--text-muted); font-weight: 400; margin-left: 0.35rem; }
+.esc-acoes { margin-left: 0.4rem; }
+.esc-acoes button { font: inherit; font-size: 0.7rem; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 4px; cursor: pointer; padding: 0.1rem 0.3rem; margin-left: 2px; }
+.esc-q td button { font: inherit; font-weight: 700; width: 100%; min-height: 1.9rem; border: 0; background: none; color: inherit; cursor: pointer; }
+.esc-q td.t { background: var(--bg); }
+.esc-q td.f { background: var(--accent); color: var(--on-accent); }
+.esc-q td.alerta { color: #b42318; font-weight: 700; padding: 0 0.3rem; white-space: nowrap; }
+.esc-q tbody td:nth-last-child(-n + 2) { padding: 0 0.35rem; font-variant-numeric: tabular-nums; }
+.esc-cob th, .esc-cob td { font-weight: 700; background: var(--bg-soft); }
+.esc-cob td.zero { color: #b42318; }
+.esc-botoes { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; margin-top: 1rem; }
+.btn--ghost { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.fer-tabela td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .esc-cal__d.is-t span { display: none; }
+  .esc-cal__d i { font-size: 0.5rem; }
+  .esc-cal__d { min-height: 3rem; }
+}
+@page escala { size: landscape; margin: 10mm; }
+@media print {
+  body:has(.esc-tabs) :is(.esc-tabs, .esc-print-hide, .breadcrumb, .lead-magnet, .tool-grid, .prose, .esc-acoes, .tool-head .lead, .tool-head .small) { display: none !important; }
+  body:has(.esc-tabs) .tool-box { page: escala; border: 0; padding: 0; }
+  .esc-q { font-size: 7pt; }
+  .esc-q td.f, .esc-cal__d.is-f { background: #ddd !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .esc-scroll { overflow: visible; }
+}
