@@ -1052,6 +1052,7 @@ button.btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .esc-tabs button:focus-visible, .esc-q button:focus-visible, .esc-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .esc-folgas { border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.8rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0; }
 .esc-folgas legend { font-weight: 600; font-size: 0.95rem; padding: 0 0.3rem; }
+.esc-mes { display: grid; grid-template-columns: 3fr 2fr; gap: 0.6rem; }
 .esc-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 1rem; }
 .esc-cal__h { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
 .esc-cal__d { border-radius: 8px; padding: 0.35rem 0.2rem; text-align: center; min-height: 3.4rem; display: flex; flex-direction: column; justify-content: center; line-height: 1.15; border: 1px solid var(--border); }

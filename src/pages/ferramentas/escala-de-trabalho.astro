@@ -4,6 +4,8 @@ import { MODELOS, montarMes, horasTexto } from '../../lib/jornada';
 import { whatsappLink } from '../../consts';
 
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const NOMES_MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const ANOS = [2026, 2027, 2028];
 const ex1236 = montarMes({ tipo: 'ciclo', trabalha: 1, folga: 1, inicio: '2027-01-01', horas: 12 }, 2027, 1);
 const faq = [
   {
@@ -65,9 +67,18 @@ const faq = [
             {Object.entries(MODELOS).map(([id, m]) => <option value={id}>{m.nome}</option>)}
           </select>
         </label>
-        <label>Mês
-          <input name="mes" type="month" />
-        </label>
+        <div class="esc-mes">
+          <label>Mês
+            <select name="mesn">
+              {NOMES_MES.map((m, i) => <option value={i + 1}>{m}</option>)}
+            </select>
+          </label>
+          <label>Ano
+            <select name="ano">
+              {ANOS.map((a) => <option value={a}>{a}</option>)}
+            </select>
+          </label>
+        </div>
         <label>Horas trabalhadas por dia <span class="hint">sem contar o intervalo; ex.: 8:24</span>
           <input name="horas" inputmode="text" placeholder="8:24" autocomplete="off" />
         </label>
@@ -103,9 +114,18 @@ const faq = [
             {Object.entries(MODELOS).filter(([id]) => id !== 'outro').map(([id, m]) => <option value={id}>{m.nome}</option>)}
           </select>
         </label>
-        <label>Mês do quadro
-          <input name="mes" type="month" />
-        </label>
+        <div class="esc-mes">
+          <label>Mês do quadro
+            <select name="mesn">
+              {NOMES_MES.map((m, i) => <option value={i + 1}>{m}</option>)}
+            </select>
+          </label>
+          <label>Ano
+            <select name="ano">
+              {ANOS.map((a) => <option value={a}>{a}</option>)}
+            </select>
+          </label>
+        </div>
         <button class="btn full" type="submit">Adicionar pessoa</button>
       </form>
       <div id="quadro" aria-live="polite"></div>
@@ -177,6 +197,16 @@ const faq = [
   const $ = (id: string) => document.getElementById(id) as HTMLElement;
   const hoje = new Date();
   const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+  /** Lê e grava "AAAA-MM" nos seletores de mês e ano de um formulário. */
+  const sel = (form: HTMLFormElement, n: string) => form.elements.namedItem(n) as HTMLSelectElement;
+  const lerMes = (form: HTMLFormElement) => `${sel(form, 'ano').value}-${sel(form, 'mesn').value.padStart(2, '0')}`;
+  function porMes(form: HTMLFormElement, v: string) {
+    const [a, m] = v.split('-').map(Number);
+    const ano = sel(form, 'ano');
+    if (![...ano.options].some((o) => Number(o.value) === a)) ano.add(new Option(String(a), String(a)));
+    ano.value = String(a);
+    sel(form, 'mesn').value = String(m);
+  }
   const D = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -222,7 +252,7 @@ const faq = [
     if (m.tipo === 'semanal') for (let i = 0; i < 7; i++) el(`fg${i}`).checked = m.folgas.includes(i);
     else { el('trabalha').value = String(m.trabalha); el('folga').value = String(m.folga); }
   }
-  el('mes').value = mesAtual;
+  porMes(f, mesAtual);
   el('inicio').value = `${mesAtual}-01`;
   const veioDaUrl = new URLSearchParams(location.search).has('modelo');
   if (!veioDaUrl) aplicarModelo(true);
@@ -233,7 +263,7 @@ const faq = [
     const id = el('modelo').value as ModeloId;
     const base = MODELOS[id].escala as Escala;
     const horas = lerHoras(el('horas').value, base.horas);
-    const [ano, mes] = (el('mes').value || mesAtual).split('-').map(Number);
+    const [ano, mes] = lerMes(f).split('-').map(Number);
     let e: Escala;
     if (base.tipo === 'semanal') {
       const folgas = [0, 1, 2, 3, 4, 5, 6].filter((i) => el(`fg${i}`).checked);
@@ -242,7 +272,7 @@ const faq = [
     } else {
       const t = id === 'outro' ? Math.max(1, Math.floor(Number(el('trabalha').value) || base.trabalha)) : base.trabalha;
       const fo = id === 'outro' ? Math.max(1, Math.floor(Number(el('folga').value) || base.folga)) : base.folga;
-      e = { tipo: 'ciclo', trabalha: t, folga: fo, inicio: el('inicio').value || `${el('mes').value}-01`, horas };
+      e = { tipo: 'ciclo', trabalha: t, folga: fo, inicio: el('inicio').value || `${lerMes(f)}-01`, horas };
     }
     const r = montarMes(e, ano, mes);
     const sal = num(el('salario'));
@@ -275,7 +305,8 @@ const faq = [
     const s = JSON.parse(localStorage.getItem(CHAVE) || 'null');
     if (s && Array.isArray(s.equipe)) { equipe = s.equipe.filter((p: Pessoa) => p && MODELOS[p.modelo]); mesEq = s.mes || mesAtual; }
   } catch { /* sem armazenamento */ }
-  ee('mes').value = mesEq;
+  porMes(fe, /^\d{4}-\d{2}$/.test(mesEq) ? mesEq : mesAtual);
+  mesEq = lerMes(fe);
   const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify({ equipe, mes: mesEq })); } catch { /* ignora */ } };
 
   function escalaDe(p: Pessoa, ano: number, mes: number): Escala {
@@ -318,7 +349,7 @@ const faq = [
     ee('nome').focus();
     salvar(); desenhar();
   });
-  ee('mes').addEventListener('change', () => { mesEq = ee('mes').value || mesAtual; salvar(); desenhar(); });
+  for (const n of ['mesn', 'ano']) sel(fe, n).addEventListener('change', () => { mesEq = lerMes(fe); salvar(); desenhar(); });
 
   $('quadro').addEventListener('click', (ev) => {
     const b = (ev.target as HTMLElement).closest('button[data-a]') as HTMLElement | null;
