@@ -68,6 +68,22 @@ jobs:
             echo "== vhost:"; grep -h -i "docRoot\|vhRoot" /usr/local/lsws/conf/vhosts/quiz.rendaonline.org/vhost.conf 2>&1 | head
           '
 
+      # Na primeira publicação a pasta ainda tem o WordPress antigo: guarda uma cópia (arquivos + banco)
+      # em ~/backups antes de substituir. Nas seguintes não faz nada.
+      - name: Backup do WordPress antigo (só na primeira vez)
+        if: github.event_name != 'pull_request' && vars.QUIZ_VPS_PATH != ''
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "${{ secrets.VPS_PORT || 22 }}" "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" "
+            set -e
+            cd '${{ vars.QUIZ_VPS_PATH }}'
+            [ -f wp-config.php ] || { echo 'Sem WordPress na pasta, nada a guardar.'; exit 0; }
+            mkdir -p ~/backups
+            d=\$(date +%Y%m%d-%H%M)
+            if command -v wp >/dev/null 2>&1; then wp db export ~/backups/quiz-wordpress-banco-\$d.sql --quiet && echo 'Banco exportado.'; else echo 'wp-cli ausente: banco não exportado'; fi
+            tar -czf ~/backups/quiz-wordpress-arquivos-\$d.tar.gz -C '${{ vars.QUIZ_VPS_PATH }}' .
+            ls -la ~/backups
+          "
+
       - name: Publicar (rsync)
         if: github.event_name != 'pull_request' && vars.QUIZ_VPS_PATH != ''
         run: |
