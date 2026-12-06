@@ -1,0 +1,132 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_URL } from '../consts';
+import { DIAS_SEMANA, MESES, UFS, contarDias, dataBR, diaSemana, feriadosEstaduais, feriadosNacionais, folgaProlongada, pontosFacultativos, ultimoDia } from '../lib/feriados';
+
+const ANO = 2027;
+const nacionais = feriadosNacionais(ANO);
+const facultativos = pontosFacultativos(ANO);
+const uteisSemana = nacionais.filter((f) => ![0, 6].includes(diaSemana(f.data)));
+const fimSemana = nacionais.filter((f) => [0, 6].includes(diaSemana(f.data)));
+const emendas = nacionais.filter((f) => [2, 4].includes(diaSemana(f.data)));
+const feriadoes = nacionais.filter((f) => [1, 5].includes(diaSemana(f.data)));
+const p2 = (n: number) => String(n).padStart(2, '0');
+const meses = MESES.map((nome, i) => {
+  const c = contarDias(`${ANO}-${p2(i + 1)}-01`, `${ANO}-${p2(i + 1)}-${p2(ultimoDia(ANO, i + 1))}`);
+  const cs = contarDias(`${ANO}-${p2(i + 1)}-01`, `${ANO}-${p2(i + 1)}-${p2(ultimoDia(ANO, i + 1))}`, { sabadoUtil: true });
+  return { nome, ...c, uteisComSabado: cs.uteis };
+});
+const totalUteis = meses.reduce((s, m) => s + m.uteis, 0);
+const dia = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const lista = (fs: { nome: string; data: string }[]) => fs.map((f) => `${f.nome.replace(/ \(.+\)/, '')} (${dia(f.data)})`).join(', ');
+const estados = Object.entries(UFS).map(([uf, nome]) => ({ uf, nome, feriados: feriadosEstaduais(uf, ANO) }));
+
+const faq = [
+  { q: `Quantos feriados nacionais tem ${ANO}?`, a: `São 10 feriados nacionais. ${uteisSemana.length} caem em dia de semana e ${fimSemana.length} caem no fim de semana: ${lista(fimSemana)}.` },
+  { q: `Quais feriados de ${ANO} dão para emendar?`, a: `Caem na terça ou na quinta-feira, e permitem emenda de quatro dias: ${lista(emendas)}. Já viram feriadão de três dias, por cair na segunda ou na sexta: ${lista(feriadoes)}.` },
+  { q: `Quando é o Carnaval de ${ANO}?`, a: `A segunda-feira de Carnaval é ${dia(facultativos[0].data)} e a terça é ${dia(facultativos[1].data)}. A Quarta-feira de Cinzas é ${dia(facultativos[2].data)}. Carnaval é ponto facultativo, não feriado nacional.` },
+  { q: `Quando é a Páscoa e o Corpus Christi em ${ANO}?`, a: `A Sexta-feira Santa é ${dia(nacionais[1].data)} e o domingo de Páscoa é dois dias depois. Corpus Christi cai em ${dia(facultativos[3].data)}, uma quinta-feira, e é ponto facultativo.` },
+  { q: `Quantos dias úteis tem ${ANO}?`, a: `Contando de segunda a sexta e descontando apenas os feriados nacionais, ${ANO} tem ${totalUteis} dias úteis.` },
+  { q: 'Quem trabalha no feriado recebe em dobro?', a: 'Sim, se a empresa não der outra folga para compensar. A exceção é a escala 12x36, em que a lei já considera os feriados compensados. Convenções coletivas podem ter regras próprias.' },
+];
+const url = `${SITE_URL}/feriados-${ANO}/`;
+const ld = [
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: `Feriados ${ANO}`, item: url },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`Feriados ${ANO}: calendário, feriadões e dias úteis por mês`}
+  description={`Todos os feriados nacionais de ${ANO} com o dia da semana, pontos facultativos (Carnaval e Corpus Christi), feriados estaduais e quantos dias úteis tem cada mês.`}
+>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld)} />
+  <div class="tool-head">
+    <nav class="breadcrumb" aria-label="Você está em"><a href="/">Início</a> › Feriados {ANO}</nav>
+    <h1>Feriados {ANO}: datas, feriadões e dias úteis por mês</h1>
+    <p class="lead">
+      {ANO} tem 10 feriados nacionais: {uteisSemana.length} em dia de semana e {fimSemana.length} no fim de semana. {emendas.length} deles caem
+      na terça ou na quinta e dão para emendar.
+    </p>
+    <p class="small muted">Datas fixadas em lei federal · móveis calculadas pela Páscoa · atualizado em dezembro de 2026</p>
+  </div>
+
+  <article class="prose">
+    <h2>Feriados nacionais de {ANO}</h2>
+    <table class="fer-tabela">
+      <thead><tr><th>Data</th><th>Dia da semana</th><th>Feriado</th><th>Folga</th></tr></thead>
+      <tbody>
+        {nacionais.map((f) => (
+          <tr><td>{dataBR(f.data)}</td><td>{DIAS_SEMANA[diaSemana(f.data)]}</td><td>{f.nome}</td><td>{folgaProlongada(f.data)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+
+    <h2>Pontos facultativos: Carnaval e Corpus Christi</h2>
+    <p>
+      Não são feriados nacionais. O governo federal dá ponto facultativo aos servidores, os bancos não abrem e cada empresa decide
+      se libera. Só é feriado onde existe lei estadual ou municipal.
+    </p>
+    <table class="fer-tabela">
+      <thead><tr><th>Data</th><th>Dia da semana</th><th>Ponto facultativo</th></tr></thead>
+      <tbody>
+        {facultativos.map((f) => <tr><td>{dataBR(f.data)}</td><td>{DIAS_SEMANA[diaSemana(f.data)]}</td><td>{f.nome}</td></tr>)}
+      </tbody>
+    </table>
+
+    <h2>Dias úteis de {ANO} mês a mês</h2>
+    <p>
+      A primeira coluna conta de segunda a sexta, como fazem os bancos. A segunda inclui os sábados, que é a regra trabalhista para
+      o pagamento do salário até o 5º dia útil. As duas descontam só os feriados nacionais. Para outro período ou para incluir os
+      feriados do seu estado, use a <a href="/ferramentas/calculadora-dias-uteis/">calculadora de dias úteis</a>.
+    </p>
+    <table>
+      <thead><tr><th>Mês</th><th>Dias úteis (seg a sex)</th><th>Com sábados</th><th>Feriados em dia útil</th></tr></thead>
+      <tbody>
+        {meses.map((m) => (
+          <tr><td style="text-transform:capitalize">{m.nome}</td><td>{m.uteis}</td><td>{m.uteisComSabado}</td><td>{m.feriados.map((f) => dia(f.data)).join(', ') || 'nenhum'}</td></tr>
+        ))}
+        <tr><td><strong>Ano</strong></td><td><strong>{totalUteis}</strong></td><td><strong>{meses.reduce((s, m) => s + m.uteisComSabado, 0)}</strong></td><td>{uteisSemana.length} feriados</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Feriados estaduais de {ANO}</h2>
+    <p>
+      Datas fixas previstas nas leis de cada estado. Governos estaduais às vezes transferem o feriado por decreto, então confirme no
+      calendário oficial do seu estado. Feriados municipais (aniversário da cidade e padroeiro) não estão na lista.
+    </p>
+    <table class="fer-tabela">
+      <thead><tr><th>Estado</th><th>Feriados estaduais</th></tr></thead>
+      <tbody>
+        {estados.map((e) => (
+          <tr>
+            <td>{e.nome}</td>
+            <td>{e.feriados.length ? e.feriados.map((f) => `${dia(f.data)} (${DIAS_SEMANA[diaSemana(f.data)].replace('-feira', '')}): ${f.nome}`).join('; ') : 'Sem feriado estadual de data fixa'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+
+    <h2>Trabalhar no feriado: o que a lei diz</h2>
+    <p>
+      Quem trabalha em feriado tem direito a outra folga na semana ou a receber o dia em dobro. Com a jornada de 42 horas e os dois
+      repousos semanais em vigor desde 15 de dezembro de 2026, vale conferir como o feriado entra na sua escala: monte o mês na
+      <a href="/ferramentas/escala-de-trabalho/">ferramenta de escala de trabalho</a>, que marca os feriados nacionais no calendário, e
+      calcule o valor na <a href="/ferramentas/calculadora-hora-extra/">calculadora de hora extra</a>.
+    </p>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <details>
+        <summary><strong>{f.q}</strong></summary>
+        <p>{f.a}</p>
+      </details>
+    ))}
+  </article>
+</BaseLayout>

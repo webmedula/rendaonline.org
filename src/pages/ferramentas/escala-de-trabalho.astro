@@ -1,0 +1,353 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { MODELOS, montarMes, horasTexto } from '../../lib/jornada';
+import { whatsappLink } from '../../consts';
+
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const ex1236 = montarMes({ tipo: 'ciclo', trabalha: 1, folga: 1, inicio: '2027-01-01', horas: 12 }, 2027, 1);
+const faq = [
+  {
+    q: 'Quando começa a valer o fim da escala 6x1?',
+    a: 'A Emenda Constitucional 141 foi promulgada em 16 de outubro de 2026. Sessenta dias depois, em 15 de dezembro de 2026, o limite semanal cai de 44 para 42 horas e passam a valer dois dias de repouso remunerado por semana. Doze meses depois, em dezembro de 2027, o limite cai para 40 horas.',
+  },
+  {
+    q: 'O salário diminui com a jornada menor?',
+    a: 'Não. A emenda proíbe redução de salário por causa da redução da jornada, e isso vale também para os pisos salariais. Na prática o valor da hora sobe: o divisor passa de 220 para 210 (42 horas) e depois para 200 (40 horas).',
+  },
+  {
+    q: 'As duas folgas precisam ser sábado e domingo?',
+    a: 'Não. São dois dias de repouso por semana, um deles de preferência no domingo. Os dias não precisam ser seguidos. Comércio, restaurantes, saúde e outros setores que abrem no fim de semana podem dar as folgas em outros dias, em rodízio.',
+  },
+  {
+    q: 'A escala 12x36 continua existindo?',
+    a: 'Sim. A 12x36 dá em média 42 horas por semana e continua permitida por acordo ou convenção coletiva. Quando o limite cair para 40 horas, a diferença deve ser compensada com folgas extras ou paga como hora extra, conforme o acordo da categoria.',
+  },
+  {
+    q: 'Ainda pode existir escala 6x1 depois da mudança?',
+    a: 'Só como exceção, por acordo ou convenção coletiva que compense: cada dia a mais trabalhado vira uma folga dentro do mesmo mês, e toda semana precisa ter pelo menos um dia de descanso. Sem acordo coletivo, a regra é 5x2.',
+  },
+  {
+    q: 'Como dividir 42 horas em 5 dias?',
+    a: 'São 8 horas e 24 minutos por dia de segunda a sexta. Outra forma comum é fazer 8 horas e meia em quatro dias e 8 horas em um. Quando o limite cair para 40 horas, ficam 8 horas por dia.',
+  },
+  {
+    q: 'A escala que eu montar fica salva?',
+    a: 'Fica salva só no seu navegador, neste aparelho. Nada é enviado para servidores e não há cadastro. Para levar para outro aparelho, use o botão de copiar ou imprima em PDF.',
+  },
+];
+---
+
+<ToolLayout
+  slug="escala-de-trabalho"
+  title="Escala de trabalho 5x2, 6x1 e 12x36: calcule folgas e horas"
+  description="Monte sua escala de trabalho grátis: 5x2, 6x1, 12x36, 4x3 ou rodízio. Veja folgas, horas por semana e se a escala cabe no limite de 42h da nova regra. Para funcionário e empresa."
+  h1="Escala de trabalho: calcule suas folgas e horas (5x2, 6x1, 12x36)"
+  lead="Escolha a escala e veja o calendário do mês com dias de trabalho, folgas e horas por semana, já conferido com a regra nova de 42 horas e 2 folgas. Tem também o quadro da equipe para quem monta a escala da empresa."
+  selo="Regra nova: 42h e 2 folgas desde 15/12/2026"
+  aviso="Esta ferramenta ajuda a organizar e conferir a escala, mas não substitui a convenção coletiva da categoria nem a orientação de um contador ou advogado. As regras da Emenda Constitucional 141/2026 ainda estão sendo regulamentadas e podem ter detalhes diferentes por setor."
+  faq={faq}
+  cta={{
+    text: 'Precisa de escala com vários turnos, troca de folga pelo celular, banco de horas e aviso no WhatsApp da equipe? A WebMedula, equipe que mantém o Renda Online, monta um sistema de escala sob medida para a sua empresa.',
+    label: 'Quero um sistema de escala',
+    href: whatsappLink('Olá! Usei a escala de trabalho do Renda Online e quero um sistema de escala para a minha empresa.'),
+  }}
+>
+  <Fragment slot="calc">
+    <div class="esc-tabs" role="tablist">
+      <button type="button" role="tab" id="tab-eu" aria-selected="true" aria-controls="p-eu">Minha escala</button>
+      <button type="button" role="tab" id="tab-eq" aria-selected="false" aria-controls="p-eq">Escala da equipe</button>
+    </div>
+
+    <div id="p-eu" role="tabpanel" aria-labelledby="tab-eu">
+      <form class="calc-form" id="f" novalidate>
+        <label>Tipo de escala
+          <select name="modelo">
+            {Object.entries(MODELOS).map(([id, m]) => <option value={id}>{m.nome}</option>)}
+          </select>
+        </label>
+        <label>Mês
+          <input name="mes" type="month" />
+        </label>
+        <label>Horas trabalhadas por dia <span class="hint">sem contar o intervalo; ex.: 8:24</span>
+          <input name="horas" inputmode="text" placeholder="8:24" autocomplete="off" />
+        </label>
+        <fieldset class="full esc-folgas" id="box-folgas">
+          <legend>Dias de folga na semana</legend>
+          {DIAS.map((d, i) => <label class="check"><input type="checkbox" name={`fg${i}`} /> {d}</label>)}
+        </fieldset>
+        <label id="box-inicio" hidden>Primeiro dia de trabalho de um ciclo
+          <input name="inicio" type="date" />
+        </label>
+        <label id="box-t" hidden>Dias de trabalho seguidos
+          <input name="trabalha" type="number" min="1" max="30" inputmode="numeric" />
+        </label>
+        <label id="box-fo" hidden>Dias de folga seguidos
+          <input name="folga" type="number" min="1" max="30" inputmode="numeric" />
+        </label>
+        <label>Salário mensal (R$) <span class="hint">opcional, para ver o valor da hora</span>
+          <input name="salario" inputmode="decimal" placeholder="Ex.: 2.500,00" autocomplete="off" />
+        </label>
+        <button class="btn full" type="submit">Ver minha escala</button>
+      </form>
+      <div class="calc-result" id="r" hidden aria-live="polite"></div>
+    </div>
+
+    <div id="p-eq" role="tabpanel" aria-labelledby="tab-eq" hidden>
+      <p class="small muted esc-print-hide">Adicione as pessoas, escolha a escala de cada uma e ajuste o dia em que o ciclo começa. Toque num dia do quadro para trocar trabalho por folga. Fica salvo neste navegador.</p>
+      <form class="calc-form esc-print-hide" id="fe" novalidate>
+        <label>Nome
+          <input name="nome" maxlength="30" placeholder="Ex.: Ana" autocomplete="off" />
+        </label>
+        <label>Escala
+          <select name="modelo">
+            {Object.entries(MODELOS).filter(([id]) => id !== 'outro').map(([id, m]) => <option value={id}>{m.nome}</option>)}
+          </select>
+        </label>
+        <label>Mês do quadro
+          <input name="mes" type="month" />
+        </label>
+        <button class="btn full" type="submit">Adicionar pessoa</button>
+      </form>
+      <div id="quadro" aria-live="polite"></div>
+    </div>
+  </Fragment>
+
+  <h2>O que mudou com o fim da escala 6x1</h2>
+  <p>
+    A <strong>Emenda Constitucional 141/2026</strong>, promulgada pelo Congresso em 16 de outubro de 2026, acabou com a escala 6x1 como
+    regra geral e reduziu a jornada máxima sem reduzir salário. A mudança vem em duas etapas
+    (<a href="https://agenciabrasil.ebc.com.br/politica/noticia/2026-10/saiba-quando-comeca-valer-o-fim-da-escala-6-por-1" rel="noopener" target="_blank">Agência Brasil</a>):
+  </p>
+  <table>
+    <thead><tr><th>Período</th><th>Limite semanal</th><th>Repousos por semana</th><th>Divisor da hora</th></tr></thead>
+    <tbody>
+      <tr><td>Até 14/12/2026</td><td>44 horas</td><td>1</td><td>220</td></tr>
+      <tr><td>De 15/12/2026 a dezembro de 2027</td><td>42 horas</td><td>2</td><td>210</td></tr>
+      <tr><td>A partir de dezembro de 2027</td><td>40 horas</td><td>2</td><td>200</td></tr>
+    </tbody>
+  </table>
+  <p>
+    O limite de 8 horas por dia continua. Durante a etapa de 42 horas, a empresa pode distribuir as duas horas a mais ao longo da
+    semana, o que dá <strong>8 horas e 24 minutos por dia</strong> em cinco dias. Trabalhar além do limite exige pagamento de hora
+    extra; faça a conta na <a href="/ferramentas/calculadora-hora-extra/">calculadora de hora extra</a>.
+  </p>
+
+  <h2>Como fica cada escala</h2>
+  <ul>
+    <li><strong>5x2:</strong> é a nova regra geral. Cinco dias de trabalho e dois de repouso, um deles de preferência no domingo. As folgas não precisam ser seguidas nem cair no fim de semana.</li>
+    <li><strong>6x1:</strong> deixa de ser a regra. Só continua por acordo ou convenção coletiva com compensação: cada dia a mais trabalhado vira folga no mesmo mês, e toda semana precisa ter ao menos um descanso.</li>
+    <li><strong>12x36:</strong> continua permitida por negociação coletiva. As semanas alternam entre 36 e 48 horas, uma média de {horasTexto(ex1236.mediaSemanal)} por semana. Num mês de 31 dias começando em dia de trabalho são {ex1236.trabalhados} plantões e {horasTexto(ex1236.horasMes)}.</li>
+    <li><strong>4x3:</strong> quatro dias de 10 horas somam 40 horas. Como passa de 8 horas por dia, depende de acordo de compensação.</li>
+    <li><strong>Rodízios (5x1, 6x2, 4x2):</strong> comuns em comércio, portaria, indústria e saúde. O que importa é a média de horas por semana e o número de folgas; a ferramenta acima faz essa conferência.</li>
+  </ul>
+
+  <h2>Quem fica de fora ou tem regra própria</h2>
+  <ul>
+    <li><strong>Empregados domésticos</strong> estão incluídos na redução e nos dois repousos.</li>
+    <li><strong>Terceirizados de órgãos públicos:</strong> as empresas contratadas têm 12 meses, e não 60 dias, para se adaptar.</li>
+    <li><strong>Altos salários:</strong> quem tem diploma superior e ganha pelo menos 2,5 vezes o teto do INSS (cerca de R$ 21,2 mil) não entra na redução de horas, mas mantém os dois repousos.</li>
+    <li><strong>Quem já trabalha 40 horas ou menos</strong> não tem a jornada reduzida, mas ganha o segundo dia de repouso.</li>
+  </ul>
+
+  <h2>Para quem monta a escala da empresa</h2>
+  <p>
+    Use a aba <strong>Escala da equipe</strong> para ver, dia a dia, quantas pessoas estão trabalhando e se alguém passa do limite
+    semanal. Três cuidados evitam problema trabalhista:
+  </p>
+  <ol>
+    <li>Confira a convenção coletiva da categoria antes de usar qualquer escala diferente da 5x2.</li>
+    <li>Garanta ao menos um domingo de folga no rodízio de cada pessoa, na frequência que a convenção definir.</li>
+    <li>Guarde a escala assinada ou enviada por escrito. Trocas de folga combinadas só de boca são a principal origem de ações.</li>
+  </ol>
+
+  <h2>Guias relacionados</h2>
+  <ul>
+    <li><a href="/ferramentas/calculadora-hora-extra/">Calculadora de hora extra com o novo divisor 210</a></li>
+    <li><a href="/feriados-2027/">Feriados 2027: datas, feriadões e dias úteis por mês</a></li>
+    <li><a href="/ferramentas/calculadora-salario-liquido/">Calculadora de salário líquido</a></li>
+  </ul>
+</ToolLayout>
+
+<script>
+  import { MODELOS, montarMes, avisos, horasTexto, type Escala, type ModeloId, type ResumoMes } from '../../lib/jornada';
+  import { MESES } from '../../lib/feriados';
+  import { brl } from '../../lib/calc';
+  import { bind, num } from '../../lib/ui';
+
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+  const hoje = new Date();
+  const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+  const D = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  /** "8:24", "8h24", "8,4" ou "8.4" → horas decimais */
+  function lerHoras(v: string, padrao: number): number {
+    const s = v.trim().toLowerCase();
+    if (!s) return padrao;
+    const m = s.match(/^(\d{1,2})\s*[:h]\s*(\d{1,2})?/);
+    const x = m ? Number(m[1]) + Number(m[2] || 0) / 60 : parseFloat(s.replace(',', '.'));
+    return Number.isFinite(x) && x > 0 && x <= 24 ? x : padrao;
+  }
+  const horasCampo = (x: number) => { const m = Math.round(x * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+
+  function calendario(r: ResumoMes): string {
+    const vazios = r.dias[0].semana;
+    let h = '<div class="esc-cal" role="table" aria-label="Calendário da escala">';
+    h += ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d) => `<div class="esc-cal__h">${d}</div>`).join('');
+    h += '<div class="esc-cal__v"></div>'.repeat(vazios);
+    for (const d of r.dias)
+      h += `<div class="esc-cal__d ${d.trabalha ? 'is-t' : 'is-f'}${d.feriado ? ' is-fer' : ''}" title="${d.feriado ?? ''}"><b>${d.dia}</b><span>${d.trabalha ? 'Trabalho' : 'Folga'}</span>${d.feriado ? '<i>feriado</i>' : ''}</div>`;
+    return h + '</div>';
+  }
+
+  // ---------- Abas ----------
+  const tabs = [['tab-eu', 'p-eu'], ['tab-eq', 'p-eq']];
+  function abrir(i: number) {
+    tabs.forEach(([t, p], k) => { $(t).setAttribute('aria-selected', String(k === i)); $(p).hidden = k !== i; });
+  }
+  tabs.forEach(([t], i) => $(t).addEventListener('click', () => { abrir(i); history.replaceState(null, '', i ? '#equipe' : location.pathname + location.search); }));
+
+  // ---------- Minha escala ----------
+  const f = $('f') as HTMLFormElement;
+  const el = (n: string) => f.elements.namedItem(n) as HTMLInputElement;
+  function aplicarModelo(preencher: boolean) {
+    const m = MODELOS[el('modelo').value as ModeloId].escala as Escala;
+    const ciclo = m.tipo === 'ciclo';
+    $('box-folgas').hidden = ciclo;
+    $('box-inicio').hidden = !ciclo;
+    const outro = el('modelo').value === 'outro';
+    $('box-t').hidden = $('box-fo').hidden = !outro;
+    if (!preencher) return;
+    el('horas').value = horasCampo(m.horas);
+    if (m.tipo === 'semanal') for (let i = 0; i < 7; i++) el(`fg${i}`).checked = m.folgas.includes(i);
+    else { el('trabalha').value = String(m.trabalha); el('folga').value = String(m.folga); }
+  }
+  el('mes').value = mesAtual;
+  el('inicio').value = `${mesAtual}-01`;
+  const veioDaUrl = new URLSearchParams(location.search).has('modelo');
+  if (!veioDaUrl) aplicarModelo(true);
+  el('modelo').addEventListener('change', () => aplicarModelo(true));
+
+  bind(f, $('r'), () => {
+    aplicarModelo(false);
+    const id = el('modelo').value as ModeloId;
+    const base = MODELOS[id].escala as Escala;
+    const horas = lerHoras(el('horas').value, base.horas);
+    const [ano, mes] = (el('mes').value || mesAtual).split('-').map(Number);
+    let e: Escala;
+    if (base.tipo === 'semanal') {
+      const folgas = [0, 1, 2, 3, 4, 5, 6].filter((i) => el(`fg${i}`).checked);
+      if (folgas.length === 7) throw new Error('Deixe pelo menos um dia de trabalho na semana.');
+      e = { tipo: 'semanal', folgas, horas };
+    } else {
+      const t = id === 'outro' ? Math.max(1, Math.floor(Number(el('trabalha').value) || base.trabalha)) : base.trabalha;
+      const fo = id === 'outro' ? Math.max(1, Math.floor(Number(el('folga').value) || base.folga)) : base.folga;
+      e = { tipo: 'ciclo', trabalha: t, folga: fo, inicio: el('inicio').value || `${el('mes').value}-01`, horas };
+    }
+    const r = montarMes(e, ano, mes);
+    const sal = num(el('salario'));
+    const av = avisos(r).map((a) => `<li class="esc-av esc-av--${a.nivel}">${a.texto}</li>`).join('');
+    return (
+      `<div class="result-hero"><p>${MESES[mes - 1]} de ${ano}</p><strong>${r.folgas} folgas e ${r.trabalhados} dias de trabalho</strong><p>${horasTexto(r.horasMes)} no mês · média de ${horasTexto(r.mediaSemanal)} por semana · limite legal de ${r.limite}h</p></div>` +
+      calendario(r) +
+      `<ul class="esc-avs">${av}</ul>` +
+      `<table class="result-table"><tbody>
+        <tr><td>Dias de trabalho</td><td>${r.trabalhados}</td></tr>
+        <tr><td>Folgas</td><td>${r.folgas}</td></tr>
+        <tr><td>Domingos de folga</td><td>${r.domingosDeFolga} de ${r.domingos}</td></tr>
+        <tr><td>Maior sequência de dias seguidos</td><td>${r.maxSeguidos}</td></tr>
+        <tr><td>Horas no mês</td><td>${horasTexto(r.horasMes)}</td></tr>
+        <tr class="total"><td>Média por semana</td><td>${horasTexto(r.mediaSemanal)}</td></tr>
+        ${sal > 0 ? `<tr><td>Valor da hora (salário ÷ ${r.divisor})</td><td>${brl(sal / r.divisor)}</td></tr><tr><td>Hora extra com 50%</td><td>${brl((sal / r.divisor) * 1.5)}</td></tr>` : ''}
+      </tbody></table>` +
+      `<p class="result-note">Feriados nacionais aparecem marcados no calendário. <button type="button" class="esc-link" onclick="window.print()">Imprimir ou salvar em PDF</button></p>`
+    );
+  });
+
+  // ---------- Escala da equipe ----------
+  interface Pessoa { nome: string; modelo: ModeloId; desloc: number; trocas: string[] }
+  const CHAVE = 'ro-escala-equipe-v1';
+  const fe = $('fe') as HTMLFormElement;
+  const ee = (n: string) => fe.elements.namedItem(n) as HTMLInputElement;
+  let equipe: Pessoa[] = [];
+  let mesEq = mesAtual;
+  try {
+    const s = JSON.parse(localStorage.getItem(CHAVE) || 'null');
+    if (s && Array.isArray(s.equipe)) { equipe = s.equipe.filter((p: Pessoa) => p && MODELOS[p.modelo]); mesEq = s.mes || mesAtual; }
+  } catch { /* sem armazenamento */ }
+  ee('mes').value = mesEq;
+  const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify({ equipe, mes: mesEq })); } catch { /* ignora */ } };
+
+  function escalaDe(p: Pessoa, ano: number, mes: number): Escala {
+    const b = MODELOS[p.modelo].escala as Escala;
+    if (b.tipo === 'semanal') return { ...b, folgas: b.folgas.map((d) => (d + p.desloc) % 7) };
+    const ini = new Date(Date.UTC(ano, mes - 1, 1 + p.desloc)).toISOString().slice(0, 10);
+    return { ...b, inicio: ini };
+  }
+
+  function desenhar() {
+    const q = $('quadro');
+    if (!equipe.length) { q.innerHTML = '<p class="muted">Nenhuma pessoa ainda. Adicione a primeira acima.</p>'; return; }
+    const [ano, mes] = mesEq.split('-').map(Number);
+    const res = equipe.map((p) => montarMes(escalaDe(p, ano, mes), ano, mes, p.trocas));
+    const dias = res[0].dias;
+    let h = `<h3 class="esc-titulo">Escala de ${MESES[mes - 1]} de ${ano}</h3><div class="esc-scroll"><table class="esc-q"><thead><tr><th>Nome</th>`;
+    h += dias.map((d) => `<th class="${d.semana === 0 ? 'dom' : ''}${d.feriado ? ' fer' : ''}" title="${d.feriado ?? ''}">${d.dia}<small>${D[d.semana]}</small></th>`).join('');
+    h += '<th>Dias</th><th>h/sem</th></tr></thead><tbody>';
+    res.forEach((r, i) => {
+      const p = equipe[i];
+      const acima = r.mediaSemanal > r.limite + 0.05 || r.minFolgasSemana < 2;
+      h += `<tr><th scope="row"><span>${esc(p.nome)}</span><small>${p.modelo}</small><span class="esc-acoes esc-print-hide"><button type="button" data-a="m" data-i="${i}" title="Começar o ciclo um dia antes" aria-label="Adiantar ciclo de ${esc(p.nome)}">◀</button><button type="button" data-a="p" data-i="${i}" title="Começar o ciclo um dia depois" aria-label="Atrasar ciclo de ${esc(p.nome)}">▶</button><button type="button" data-a="x" data-i="${i}" title="Remover" aria-label="Remover ${esc(p.nome)}">✕</button></span></th>`;
+      h += r.dias.map((d) => `<td class="${d.trabalha ? 't' : 'f'}"><button type="button" data-a="c" data-i="${i}" data-d="${d.data}" aria-label="${esc(p.nome)}, dia ${d.dia}: ${d.trabalha ? 'trabalho' : 'folga'}">${d.trabalha ? 'T' : 'F'}</button></td>`).join('');
+      h += `<td>${r.trabalhados}</td><td class="${acima ? 'alerta' : ''}" title="${acima ? 'Passa do limite semanal ou tem semana com menos de 2 folgas' : ''}">${horasTexto(r.mediaSemanal)}${acima ? ' ⚠' : ''}</td></tr>`;
+    });
+    h += `<tr class="esc-cob"><th scope="row">Trabalhando</th>${dias.map((_, k) => { const n = res.filter((r) => r.dias[k].trabalha).length; return `<td class="${n === 0 ? 'zero' : ''}">${n}</td>`; }).join('')}<td></td><td></td></tr>`;
+    h += '</tbody></table></div>';
+    h += `<p class="small muted">T = trabalho, F = folga. ⚠ = média acima de ${res[0].limite}h por semana ou semana com menos de 2 folgas. Feriados nacionais ficam destacados no cabeçalho.</p>`;
+    h += '<p class="esc-print-hide esc-botoes"><button type="button" class="btn" data-a="print">Imprimir ou salvar em PDF</button> <button type="button" class="btn btn--ghost" data-a="copiar">Copiar para o WhatsApp</button> <button type="button" class="esc-link" data-a="limpar">Apagar tudo</button></p>';
+    q.innerHTML = h;
+  }
+
+  fe.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const nome = ee('nome').value.trim();
+    if (!nome) { ee('nome').focus(); return; }
+    if (equipe.length >= 40) return;
+    equipe.push({ nome, modelo: ee('modelo').value as ModeloId, desloc: 0, trocas: [] });
+    ee('nome').value = '';
+    ee('nome').focus();
+    salvar(); desenhar();
+  });
+  ee('mes').addEventListener('change', () => { mesEq = ee('mes').value || mesAtual; salvar(); desenhar(); });
+
+  $('quadro').addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest('button[data-a]') as HTMLElement | null;
+    if (!b) return;
+    const a = b.dataset.a!, i = Number(b.dataset.i);
+    if (a === 'print') return window.print();
+    if (a === 'limpar') { equipe = []; }
+    else if (a === 'copiar') {
+      const [ano, mes] = mesEq.split('-').map(Number);
+      const txt = [`*Escala de ${MESES[mes - 1]} de ${ano}*`, ...equipe.map((p) => {
+        const r = montarMes(escalaDe(p, ano, mes), ano, mes, p.trocas);
+        return `*${p.nome}* (${p.modelo}): folgas nos dias ${r.dias.filter((d) => !d.trabalha).map((d) => d.dia).join(', ')}`;
+      }), 'Feita em rendaonline.org/ferramentas/escala-de-trabalho/'].join('\n');
+      navigator.clipboard?.writeText(txt).then(() => { b.textContent = 'Copiado!'; setTimeout(() => (b.textContent = 'Copiar para o WhatsApp'), 2000); });
+      return;
+    }
+    else if (a === 'x') equipe.splice(i, 1);
+    else if (a === 'm' || a === 'p') {
+      const p = equipe[i];
+      const b0 = MODELOS[p.modelo].escala as Escala;
+      const ciclo = b0.tipo === 'semanal' ? 7 : b0.trabalha + b0.folga;
+      p.desloc = (p.desloc + (a === 'p' ? 1 : ciclo - 1)) % ciclo;
+    } else if (a === 'c') {
+      const p = equipe[i], d = b.dataset.d!;
+      p.trocas = p.trocas.includes(d) ? p.trocas.filter((x) => x !== d) : [...p.trocas, d];
+    }
+    salvar(); desenhar();
+  });
+
+  desenhar();
+  if (location.hash === '#equipe') abrir(1);
+</script>

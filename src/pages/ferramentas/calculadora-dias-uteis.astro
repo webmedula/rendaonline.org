@@ -1,0 +1,118 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { UFS, contarDias } from '../../lib/feriados';
+
+const ano27 = contarDias('2027-01-01', '2027-12-31');
+const faq = [
+  {
+    q: 'O que conta como dia útil?',
+    a: 'Para bancos e para a maioria dos prazos, dia útil é de segunda a sexta-feira, menos os feriados. Para a lei trabalhista, o sábado também é dia útil: é por isso que o salário deve ser pago até o 5º dia útil contando os sábados.',
+  },
+  {
+    q: 'Quantos dias úteis tem 2027?',
+    a: `De segunda a sexta, descontando só os feriados nacionais, 2027 tem ${ano27.uteis} dias úteis. Feriados estaduais e municipais e pontos facultativos como Carnaval e Corpus Christi reduzem esse número conforme a cidade.`,
+  },
+  {
+    q: 'Como contar o 5º dia útil para o pagamento do salário?',
+    a: 'Conte a partir do dia 1º do mês seguinte ao trabalhado, incluindo os sábados e pulando domingos e feriados. Marque a opção "contar sábado como dia útil" na calculadora para fazer essa conta.',
+  },
+  {
+    q: 'Carnaval é feriado?',
+    a: 'Não é feriado nacional. É ponto facultativo para o serviço público federal e só é feriado onde lei estadual ou municipal determina, como no estado do Rio de Janeiro. Na prática, bancos não abrem na segunda e na terça de Carnaval.',
+  },
+  {
+    q: 'A calculadora considera feriados municipais?',
+    a: 'Não. Ela considera os feriados nacionais e, se você escolher o estado, os estaduais. Aniversário da cidade e padroeiro variam de município para município: desconte esses dias à mão.',
+  },
+];
+---
+
+<ToolLayout
+  slug="calculadora-dias-uteis"
+  title="Calculadora de dias úteis entre duas datas (com feriados)"
+  description="Conte os dias úteis e corridos entre duas datas, descontando fins de semana e feriados nacionais e estaduais de 2026, 2027 e 2028. Grátis e sem cadastro."
+  h1="Calculadora de dias úteis entre duas datas"
+  lead="Escolha a data de início e a de fim para saber quantos dias úteis, corridos, sábados e domingos existem no período, já descontando os feriados."
+  selo="Com feriados nacionais e estaduais"
+  aviso="A contagem usa os feriados nacionais definidos em lei federal e os feriados estaduais de data fixa. Feriados municipais e mudanças por decreto não entram na conta. Para prazos judiciais e bancários, confirme no calendário oficial do órgão."
+  faq={faq}
+>
+  <Fragment slot="calc">
+    <form class="calc-form" id="f" novalidate>
+      <label>Data de início
+        <input name="ini" type="date" />
+      </label>
+      <label>Data de fim
+        <input name="fim" type="date" />
+      </label>
+      <label>Estado <span class="hint">para incluir os feriados estaduais</span>
+        <select name="uf">
+          <option value="">Só feriados nacionais</option>
+          {Object.entries(UFS).map(([uf, nome]) => <option value={uf}>{nome}</option>)}
+        </select>
+      </label>
+      <label class="check full"><input type="checkbox" name="sab" /> Contar sábado como dia útil (regra trabalhista)</label>
+      <label class="check full"><input type="checkbox" name="fac" /> Descontar Carnaval e Corpus Christi (pontos facultativos)</label>
+      <button class="btn full" type="submit">Contar dias úteis</button>
+    </form>
+    <div class="calc-result" id="r" hidden aria-live="polite"></div>
+  </Fragment>
+
+  <h2>Como a contagem é feita</h2>
+  <p>
+    A calculadora conta as duas datas, a de início e a de fim. Dia útil é todo dia de segunda a sexta-feira que não seja feriado.
+    Se você marcar a opção do sábado, ele também entra como dia útil, que é a regra usada para o prazo de pagamento do salário.
+  </p>
+  <p>
+    Os feriados nacionais são os dez definidos em lei federal: Confraternização Universal, Sexta-feira Santa, Tiradentes, Dia do
+    Trabalho, Independência, Nossa Senhora Aparecida, Finados, Proclamação da República, Consciência Negra e Natal. Veja a lista
+    com as datas em <a href="/feriados-2027/">Feriados 2027</a>.
+  </p>
+
+  <h2>Para que serve</h2>
+  <ul>
+    <li><strong>Prazos de pagamento:</strong> boletos, salário até o 5º dia útil e compensação bancária.</li>
+    <li><strong>Prazos de entrega e de projeto:</strong> quantos dias de trabalho existem até a data combinada.</li>
+    <li><strong>Folha de pagamento:</strong> dias úteis do mês para vale-transporte, vale-refeição e DSR sobre horas extras.</li>
+    <li><strong>Férias e aviso prévio:</strong> conferência de datas de início e retorno.</li>
+  </ul>
+
+  <h2>Guias relacionados</h2>
+  <ul>
+    <li><a href="/feriados-2027/">Feriados 2027: datas, feriadões e dias úteis por mês</a></li>
+    <li><a href="/ferramentas/escala-de-trabalho/">Escala de trabalho 5x2, 6x1 e 12x36</a></li>
+    <li><a href="/ferramentas/calculadora-hora-extra/">Calculadora de hora extra</a></li>
+  </ul>
+</ToolLayout>
+
+<script>
+  import { contarDias, dataBR, DIAS_SEMANA, diaSemana } from '../../lib/feriados';
+  import { bind } from '../../lib/ui';
+  const f = document.getElementById('f') as HTMLFormElement;
+  const r = document.getElementById('r') as HTMLElement;
+  const el = (n: string) => f.elements.namedItem(n) as HTMLInputElement;
+  const h = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  el('ini').value = `${h.getFullYear()}-${p(h.getMonth() + 1)}-${p(h.getDate())}`;
+  el('fim').value = `${h.getFullYear()}-${p(h.getMonth() + 1)}-${p(new Date(h.getFullYear(), h.getMonth() + 1, 0).getDate())}`;
+  bind(f, r, () => {
+    const a = el('ini').value, b = el('fim').value;
+    if (!a || !b) throw new Error('Escolha as duas datas.');
+    if (Math.abs(Date.parse(b) - Date.parse(a)) > 3660 * 86400000) throw new Error('Escolha um período de até 10 anos.');
+    const d = contarDias(a, b, { uf: el('uf').value, sabadoUtil: el('sab').checked, facultativos: el('fac').checked });
+    const fer = d.feriados.length
+      ? `<p class="result-note"><strong>Feriados descontados:</strong> ${d.feriados.map((x) => `${dataBR(x.data)} (${DIAS_SEMANA[diaSemana(x.data)]}), ${x.nome}`).join('; ')}.</p>`
+      : '<p class="result-note">Nenhum feriado cai em dia útil neste período.</p>';
+    return (
+      `<div class="result-hero"><p>Dias úteis no período</p><strong>${d.uteis}</strong><p>de ${dataBR(a < b ? a : b)} a ${dataBR(a < b ? b : a)}, contando as duas datas</p></div>` +
+      `<table class="result-table"><tbody>
+        <tr class="total"><td>Dias úteis</td><td>${d.uteis}</td></tr>
+        <tr><td>Dias corridos</td><td>${d.corridos}</td></tr>
+        <tr><td>Sábados</td><td>${d.sabados}</td></tr>
+        <tr><td>Domingos</td><td>${d.domingos}</td></tr>
+        <tr><td>Feriados em dia útil</td><td>${d.feriados.length}</td></tr>
+        <tr><td>Semanas</td><td>${(d.corridos / 7).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</td></tr>
+      </tbody></table>` + fer
+    );
+  });
+</script>
