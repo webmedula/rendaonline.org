@@ -1,8 +1,8 @@
 name: Quiz (quiz.rendaonline.org)
 
 # Site estático de quizzes em quiz/. Publica na VPS quando algo em quiz/ muda na main.
-# A publicação só acontece se a variável do repositório QUIZ_VPS_PATH estiver definida
-# (pasta pública do subdomínio no servidor). Sem ela, o workflow só monta o site.
+# Pasta pública do subdomínio no servidor: QUIZ_PATH abaixo (pode ser trocada pela variável QUIZ_VPS_PATH do repositório).
+# Em pull requests só monta o site, sem publicar.
 on:
   push:
     branches: [main]
@@ -14,6 +14,9 @@ on:
 concurrency:
   group: deploy-quiz
   cancel-in-progress: true
+
+env:
+  QUIZ_PATH: ${{ vars.QUIZ_VPS_PATH || '/home/rendaonline.org/quiz.rendaonline.org' }}
 
 jobs:
   build-and-deploy:
@@ -54,7 +57,7 @@ jobs:
 
       # Só leitura: mostra onde está a pasta do subdomínio no servidor e se o usuário do deploy pode escrever nela.
       - name: Localizar a pasta do subdomínio no servidor
-        if: vars.QUIZ_VPS_PATH == ''
+        if: github.event_name == 'pull_request'
         continue-on-error: true
         run: |
           ssh -i ~/.ssh/deploy_key -p "${{ secrets.VPS_PORT || 22 }}" "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
@@ -71,23 +74,23 @@ jobs:
       # Na primeira publicação a pasta ainda tem o WordPress antigo: guarda uma cópia (arquivos + banco)
       # em ~/backups antes de substituir. Nas seguintes não faz nada.
       - name: Backup do WordPress antigo (só na primeira vez)
-        if: github.event_name != 'pull_request' && vars.QUIZ_VPS_PATH != ''
+        if: github.event_name != 'pull_request'
         run: |
           ssh -i ~/.ssh/deploy_key -p "${{ secrets.VPS_PORT || 22 }}" "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" "
             set -e
-            cd '${{ vars.QUIZ_VPS_PATH }}'
+            cd '${{ env.QUIZ_PATH }}'
             [ -f wp-config.php ] || { echo 'Sem WordPress na pasta, nada a guardar.'; exit 0; }
             mkdir -p ~/backups
             d=\$(date +%Y%m%d-%H%M)
             if command -v wp >/dev/null 2>&1; then wp db export ~/backups/quiz-wordpress-banco-\$d.sql --quiet && echo 'Banco exportado.'; else echo 'wp-cli ausente: banco não exportado'; fi
-            tar -czf ~/backups/quiz-wordpress-arquivos-\$d.tar.gz -C '${{ vars.QUIZ_VPS_PATH }}' .
+            tar -czf ~/backups/quiz-wordpress-arquivos-\$d.tar.gz -C '${{ env.QUIZ_PATH }}' .
             ls -la ~/backups
           "
 
       - name: Publicar (rsync)
-        if: github.event_name != 'pull_request' && vars.QUIZ_VPS_PATH != ''
+        if: github.event_name != 'pull_request'
         run: |
           rsync -az --delete \
             --exclude='.well-known' \
             -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || 22 }}" \
-            dist/ "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:${{ vars.QUIZ_VPS_PATH }}/"
+            dist/ "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:${{ env.QUIZ_PATH }}/"
