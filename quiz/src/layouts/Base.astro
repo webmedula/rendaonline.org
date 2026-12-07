@@ -1,0 +1,102 @@
+---
+import '../styles/global.css';
+import { SITE_NAME, SITE_URL, ADSENSE_CLIENT, GOOGLE_SITE_VERIFICATION, MAIN_SITE } from '../consts';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  noindex?: boolean;
+  jsonLd?: object[];
+}
+
+const { title, description, image = '/og/padrao.png', noindex = false, jsonLd = [] } = Astro.props;
+const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
+const canonical = new URL(Astro.url.pathname, SITE_URL).href;
+const imageURL = new URL(image, SITE_URL).href;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {!noindex && <meta name="robots" content="max-image-preview:large" />}
+    <meta name="theme-color" content="#0a664a" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={imageURL} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="pt_BR" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
+    <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
+    <script is:inline define:vars={{ adsClient: ADSENSE_CLIENT }}>
+      // AdSense só carrega depois do primeiro gesto real (rolar, tocar, mover o mouse, teclar).
+      // Robôs que só abrem a página não pedem anúncio: menos tráfego inválido e página mais leve.
+      (function () {
+        var ua = navigator.userAgent || '';
+        if (navigator.webdriver || /HeadlessChrome|PhantomJS|Puppeteer|Playwright|bot|crawler|spider/i.test(ua)) return;
+        var ev = ['scroll', 'pointerdown', 'touchstart', 'keydown', 'mousemove', 'wheel'], done = false;
+        function load() {
+          if (done) return; done = true;
+          ev.forEach(function (e) { removeEventListener(e, load, true); });
+          var s = document.createElement('script');
+          s.async = true; s.crossOrigin = 'anonymous';
+          s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + adsClient;
+          document.head.appendChild(s);
+        }
+        ev.forEach(function (e) { addEventListener(e, load, { capture: true, passive: true }); });
+      })();
+    </script>
+    {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
+  </head>
+  <body>
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <header class="topo">
+      <div class="largura topo-inner">
+        <a href="/" class="marca" aria-label={`${SITE_NAME}, página inicial`}>
+          <span class="marca-icone" aria-hidden="true">?</span>
+          <span class="marca-texto">Quiz <strong>Renda Online</strong></span>
+        </a>
+        <nav aria-label="Principal">
+          <a href="/#categorias">Categorias</a>
+          <a href="/#todos">Todos os quizzes</a>
+        </nav>
+      </div>
+    </header>
+    <main id="conteudo">
+      <slot />
+    </main>
+    <footer class="rodape">
+      <div class="largura rodape-inner">
+        <p>
+          <strong>{SITE_NAME}</strong> é um projeto do <a href={MAIN_SITE}>Renda Online</a>: guias, calculadoras e ferramentas
+          grátis para ganhar e cuidar do seu dinheiro.
+        </p>
+        <nav aria-label="Rodapé">
+          <a href="/sobre/">Sobre</a>
+          <a href="/politica-de-privacidade/">Política de privacidade</a>
+          <a href={`${MAIN_SITE}/ferramentas/`}>Calculadoras grátis</a>
+          <a href={`${MAIN_SITE}/contato/`}>Contato</a>
+        </nav>
+        <p class="copy">© {new Date().getFullYear()} Renda Online</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,96 @@
+name: Quiz (quiz.rendaonline.org)
+
+# Site estático de quizzes em quiz/. Publica na VPS quando algo em quiz/ muda na main.
+# Pasta pública do subdomínio no servidor: QUIZ_PATH abaixo (pode ser trocada pela variável QUIZ_VPS_PATH do repositório).
+# Em pull requests só monta o site, sem publicar.
+on:
+  push:
+    branches: [main]
+    paths: ['quiz/**', '.github/workflows/deploy-quiz.yml']
+  pull_request:
+    paths: ['quiz/**', '.github/workflows/deploy-quiz.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-quiz
+  cancel-in-progress: true
+
+env:
+  QUIZ_PATH: ${{ vars.QUIZ_VPS_PATH || '/home/rendaonline.org/quiz.rendaonline.org' }}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: quiz
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: quiz/package-lock.json
+
+      - run: npm ci
+
+      # O tsconfig da raiz (site principal) estende pacotes que não são instalados aqui e atrapalha o build do quiz.
+      - name: Isolar do site principal
+        run: rm -f ../tsconfig.json
+
+      - run: npm run build
+
+      - name: Conferir páginas
+        run: |
+          test -f dist/index.html
+          test -f dist/.htaccess
+          test -f dist/sitemap-index.xml
+          echo "Páginas: $(find dist -name index.html | wc -l)"
+
+      - name: Preparar chave SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "${{ secrets.VPS_PORT || 22 }}" -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      # Só leitura: mostra onde está a pasta do subdomínio no servidor e se o usuário do deploy pode escrever nela.
+      - name: Localizar a pasta do subdomínio no servidor
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "${{ secrets.VPS_PORT || 22 }}" "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" '
+            echo "== usuário: $(id)"
+            echo "== /home:"; ls -la /home 2>&1
+            echo "== /home/rendaonline.org:"; ls -la /home/rendaonline.org 2>&1
+            echo "== pastas com quiz:"; ls -d /home/*/*quiz* /home/*/public_html/*quiz* /home/quiz* 2>/dev/null
+            for d in /home/quiz.rendaonline.org/public_html /home/rendaonline.org/quiz.rendaonline.org /home/rendaonline.org/public_html/quiz.rendaonline.org; do
+              [ -d "$d" ] && { echo "== $d"; ls -la "$d" | head -15; [ -w "$d" ] && echo "GRAVÁVEL pelo deploy" || echo "sem permissão de escrita"; }
+            done
+            echo "== vhost:"; grep -h -i "docRoot\|vhRoot" /usr/local/lsws/conf/vhosts/quiz.rendaonline.org/vhost.conf 2>&1 | head
+          '
+
+      # Na primeira publicação a pasta ainda tem o WordPress antigo: guarda uma cópia (arquivos + banco)
+      # em ~/backups antes de substituir. Nas seguintes não faz nada.
+      - name: Backup do WordPress antigo (só na primeira vez)
+        if: github.event_name != 'pull_request'
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "${{ secrets.VPS_PORT || 22 }}" "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" "
+            set -e
+            cd '${{ env.QUIZ_PATH }}'
+            [ -f wp-config.php ] || { echo 'Sem WordPress na pasta, nada a guardar.'; exit 0; }
+            mkdir -p ~/backups
+            d=\$(date +%Y%m%d-%H%M)
+            if command -v wp >/dev/null 2>&1; then wp db export ~/backups/quiz-wordpress-banco-\$d.sql --quiet && echo 'Banco exportado.'; else echo 'wp-cli ausente: banco não exportado'; fi
+            tar -czf ~/backups/quiz-wordpress-arquivos-\$d.tar.gz -C '${{ env.QUIZ_PATH }}' .
+            ls -la ~/backups
+          "
+
+      - name: Publicar (rsync)
+        if: github.event_name != 'pull_request'
+        run: |
+          rsync -az --delete \
+            --exclude='.well-known' \
+            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.VPS_PORT || 22 }}" \
+            dist/ "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:${{ env.QUIZ_PATH }}/"

@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import QuizCard from '../components/QuizCard.astro';
+import { QUIZZES } from '../data/quizzes';
+---
+
+<Base title="Página não encontrada" description="Esta página não existe. Veja os quizzes disponíveis." noindex>
+  <div class="largura">
+    <section class="hero">
+      <h1>Ops, essa página <span>não existe</span></h1>
+      <p>Pode ter mudado de endereço. Que tal jogar um dos nossos quizzes?</p>
+      <a class="botao" href="/">Ver todos os quizzes</a>
+    </section>
+    <div class="grade">{QUIZZES.slice(0, 6).map((q) => <QuizCard quiz={q} />)}</div>
+  </div>
+</Base>

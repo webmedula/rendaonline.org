@@ -1,0 +1,21 @@
+---
+import type { Quiz } from '../data/quizzes';
+import { categoriaPorSlug } from '../data/categorias';
+
+interface Props { quiz: Quiz }
+const { quiz } = Astro.props;
+const cat = categoriaPorSlug(quiz.categoria);
+---
+
+<a class="quiz-card" href={`/${quiz.slug}/`}>
+  <div class="etiquetas">
+    <span class="etiqueta">{cat?.emoji} {cat?.nome}</span>
+    <span class={`etiqueta ${quiz.nivel}`}>{quiz.nivel}</span>
+  </div>
+  <h3>{quiz.curto}</h3>
+  <p>{quiz.descricao}</p>
+  <div class="rodape-card">
+    <span>{quiz.perguntas.length} perguntas</span>
+    <span class="jogar">Jogar →</span>
+  </div>
+</a>
