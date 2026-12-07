@@ -7,10 +7,12 @@ interface Props {
   description: string;
   image?: string;
   noindex?: boolean;
+  /** Sem anúncios (páginas com botões de oferta) */
+  noads?: boolean;
   jsonLd?: object[];
 }
 
-const { title, description, image = '/og/padrao.png', noindex = false, jsonLd = [] } = Astro.props;
+const { title, description, image = '/og/padrao.png', noindex = false, noads = false, jsonLd = [] } = Astro.props;
 const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
 const imageURL = new URL(image, SITE_URL).href;
@@ -46,7 +48,7 @@ const imageURL = new URL(image, SITE_URL).href;
 
     <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
     <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
-    <script is:inline define:vars={{ adsClient: ADSENSE_CLIENT }}>
+    {!noads && <script is:inline define:vars={{ adsClient: ADSENSE_CLIENT }}>
       // AdSense só carrega depois do primeiro gesto real (rolar, tocar, mover o mouse, teclar).
       // Robôs que só abrem a página não pedem anúncio: menos tráfego inválido e página mais leve.
       (function () {
@@ -63,7 +65,7 @@ const imageURL = new URL(image, SITE_URL).href;
         }
         ev.forEach(function (e) { addEventListener(e, load, { capture: true, passive: true }); });
       })();
-    </script>
+    </script>}
     {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
   </head>
   <body>
@@ -75,6 +77,7 @@ const imageURL = new URL(image, SITE_URL).href;
           <span class="marca-texto">Quiz <strong>Renda Online</strong></span>
         </a>
         <nav aria-label="Principal">
+          <a href="/#testes">Testes</a>
           <a href="/#categorias">Categorias</a>
           <a href="/#todos">Todos os quizzes</a>
         </nav>

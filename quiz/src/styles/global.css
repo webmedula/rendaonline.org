@@ -72,7 +72,7 @@ img { max-width: 100%; height: auto; }
 .topo nav { display: flex; gap: 1.1rem; font-size: 0.95rem; }
 .topo nav a { color: var(--muted); text-decoration: none; }
 .topo nav a:hover { color: var(--accent); }
-@media (max-width: 560px) { .topo nav a:last-child { display: none; } }
+@media (max-width: 560px) { .topo nav a:not(:first-child) { display: none; } }
 
 /* Rodapé */
 .rodape { margin-top: 4rem; background: var(--card); border-top: 1px solid var(--border); color: var(--muted); font-size: 0.92rem; }
@@ -197,3 +197,25 @@ img { max-width: 100%; height: auto; }
 
 .texto { max-width: 46rem; }
 .texto h1 { margin-top: 2rem; }
+
+/* Testes de perfil */
+.etiqueta.destaque { background: #fff3d6; color: #8a5a00; }
+@media (prefers-color-scheme: dark) { .etiqueta.destaque { background: #3a2c0c; color: #f2c25c; } }
+.teste-card { border-color: #f2d58a; }
+.teste .voltar, .link {
+  background: none; border: 0; padding: 0; font: inherit; color: var(--muted); cursor: pointer; text-decoration: underline;
+}
+.teste .voltar { margin-top: 1rem; font-size: 0.92rem; }
+.resultado-perfil { text-align: left; }
+.resultado-perfil .resultado-rotulo { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+.resultado-perfil .resultado-emoji { font-size: 2.6rem; line-height: 1.2; margin: 0.4rem 0; }
+.resultado-perfil h2 { font-size: 1.5rem; }
+.resultado-perfil .passos { background: var(--bg); border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
+.resultado-perfil .passos ol { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+.resultado-perfil .botoes { justify-content: flex-start; flex-direction: column; align-items: stretch; }
+.resultado-perfil .botoes .botao { text-align: center; }
+.refazer-linha { margin: 1.25rem 0 0; font-size: 0.92rem; color: var(--muted); }
+.destaque-testes { background: linear-gradient(135deg, #fff8e6, #eef8f3); border-radius: 24px; padding: 1.5rem; }
+@media (prefers-color-scheme: dark) { .destaque-testes { background: linear-gradient(135deg, #2a2210, #10251d); } }
+.destaque-testes h2 { margin-top: 0; }
+.destaque-testes > p { color: var(--muted); margin-top: -0.5rem; }
