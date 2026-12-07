@@ -1,0 +1,186 @@
+---
+import Base from '../../layouts/Base.astro';
+import TesteCard from '../../components/TesteCard.astro';
+import QuizCard from '../../components/QuizCard.astro';
+import { TESTES, WHATSAPP_WEBMEDULA, type Teste } from '../../data/testes';
+import { QUIZZES } from '../../data/quizzes';
+import { SITE_URL } from '../../consts';
+
+export function getStaticPaths() {
+  return TESTES.map((t) => ({ params: { slug: t.slug }, props: { teste: t } }));
+}
+
+const { teste } = Astro.props as { teste: Teste };
+const total = teste.perguntas.length;
+const letras = ['A', 'B', 'C', 'D', 'E'];
+const url = `${SITE_URL}/teste/${teste.slug}/`;
+
+const comUtm = (destino: string, perfil: string) => {
+  const u = new URL(destino);
+  u.searchParams.set('utm_source', 'quiz');
+  u.searchParams.set('utm_medium', 'teste');
+  u.searchParams.set('utm_campaign', teste.slug);
+  u.searchParams.set('utm_content', perfil);
+  return u.href;
+};
+const whatsLink = (msg: string) => `https://wa.me/${WHATSAPP_WEBMEDULA}?text=${encodeURIComponent(msg)}`;
+
+const outros = TESTES.filter((t) => t.slug !== teste.slug);
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: SITE_URL + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Testes', item: SITE_URL + '/#testes' },
+      { '@type': 'ListItem', position: 3, name: teste.curto, item: url },
+    ],
+  },
+];
+---
+
+<Base title={teste.titulo} description={teste.descricao} image={`/og/teste-${teste.slug}.png`} jsonLd={jsonLd} noads>
+  <div class="largura estreito">
+    <nav class="migalhas" aria-label="Você está em"><a href="/">Início</a> › <a href="/#testes">Testes</a></nav>
+    <header class="quiz-topo">
+      <div class="etiquetas">
+        <span class="etiqueta destaque">{teste.emoji} Teste de perfil</span>
+        <span class="etiqueta">{teste.publico}</span>
+        <span class="etiqueta">{total} perguntas</span>
+      </div>
+      <h1>{teste.titulo}</h1>
+      <p class="intro">{teste.intro}</p>
+    </header>
+
+    <div class="quiz teste" id="teste" data-total={total} data-titulo={teste.curto} data-url={url}>
+      <div class="progresso" aria-hidden="true">
+        <span class="contador">1 de {total}</span>
+        <div class="barra"><span></span></div>
+      </div>
+      <p class="sem-js-aviso">Este teste precisa de JavaScript ativado para mostrar o resultado. Veja abaixo os resultados possíveis.</p>
+
+      {teste.perguntas.map((p, i) => (
+        <section class={`pergunta${i === 0 ? ' ativa' : ''}`} aria-labelledby={`p${i + 1}`}>
+          <span class="num">Pergunta {i + 1} de {total}</span>
+          <h2 id={`p${i + 1}`}>{p.p}</h2>
+          <ul class="alternativas">
+            {p.o.map((o, j) => (
+              <li>
+                <button type="button" class="alternativa" data-pontos={JSON.stringify(o.p)}>
+                  <span class="letra">{letras[j]}</span>
+                  <span>{o.t}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {i > 0 && <button type="button" class="voltar">← Voltar</button>}
+        </section>
+      ))}
+
+      {Object.entries(teste.perfis).map(([id, perfil]) => (
+        <section class="resultado resultado-perfil" data-perfil={id} hidden>
+          <p class="resultado-rotulo">Seu resultado</p>
+          <div class="resultado-emoji" aria-hidden="true">{perfil.emoji}</div>
+          <h2>{perfil.titulo}</h2>
+          <p class="mensagem">{perfil.texto}</p>
+          <div class="passos">
+            <strong>O que fazer agora:</strong>
+            <ol>{perfil.passos.map((s) => <li>{s}</li>)}</ol>
+          </div>
+          <div class="botoes">
+            <a class="botao" href={comUtm(perfil.cta.url, id)}>{perfil.cta.texto}</a>
+            {perfil.whats && (
+              <a class="botao whats" href={whatsLink(perfil.whats)} target="_blank" rel="noopener">Falar no WhatsApp</a>
+            )}
+            {perfil.cta2 && <a class="botao secundario" href={comUtm(perfil.cta2.url, id)}>{perfil.cta2.texto}</a>}
+          </div>
+          <p class="refazer-linha">
+            <button type="button" class="link refazer">Refazer o teste</button> ·
+            <a class="link compartilhar" href="#" target="_blank" rel="noopener">Enviar o teste para um amigo</a>
+          </p>
+        </section>
+      ))}
+    </div>
+
+    <details class="gabarito">
+      <summary>Ver os resultados possíveis deste teste</summary>
+      <ol>
+        {Object.values(teste.perfis).map((perfil) => (
+          <li>
+            <strong>{perfil.emoji} {perfil.titulo}</strong>
+            <p>{perfil.texto}</p>
+          </li>
+        ))}
+      </ol>
+    </details>
+  </div>
+
+  <div class="largura">
+    {outros.length > 0 && (
+      <section class="secao">
+        <h2>Outros testes</h2>
+        <div class="grade">{outros.map((t) => <TesteCard teste={t} />)}</div>
+      </section>
+    )}
+    <section class="secao">
+      <h2>Quizzes de conhecimento</h2>
+      <div class="grade">{QUIZZES.slice(0, 3).map((q) => <QuizCard quiz={q} />)}</div>
+    </section>
+  </div>
+</Base>
+
+<script>
+  const raiz = document.getElementById('teste');
+  if (raiz) {
+    const total = Number(raiz.dataset.total);
+    const perguntas = Array.from(raiz.querySelectorAll<HTMLElement>('.pergunta'));
+    const resultados = Array.from(raiz.querySelectorAll<HTMLElement>('.resultado-perfil'));
+    const ordem = resultados.map((r) => r.dataset.perfil!);
+    const contador = raiz.querySelector<HTMLElement>('.contador')!;
+    const barra = raiz.querySelector<HTMLElement>('.barra span')!;
+    const escolhas: Record<string, number>[] = [];
+
+    const mostrar = (i: number) => {
+      perguntas.forEach((p, j) => p.classList.toggle('ativa', j === i));
+      contador.textContent = `${i + 1} de ${total}`;
+      barra.style.width = `${(i / total) * 100}%`;
+      perguntas[i].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    const terminar = () => {
+      const soma: Record<string, number> = {};
+      ordem.forEach((id) => (soma[id] = 0));
+      escolhas.forEach((e) => Object.entries(e).forEach(([k, v]) => (soma[k] = (soma[k] || 0) + v)));
+      // Empate: vale o perfil que aparece primeiro na lista.
+      const vencedor = ordem.reduce((a, b) => (soma[b] > soma[a] ? b : a), ordem[0]);
+      perguntas.forEach((p) => p.classList.remove('ativa'));
+      contador.textContent = 'Pronto!';
+      barra.style.width = '100%';
+      const res = resultados.find((r) => r.dataset.perfil === vencedor)!;
+      const texto = `Fiz o teste "${raiz.dataset.titulo}" e achei bem útil. Faz o seu: ${raiz.dataset.url}?utm_source=whatsapp&utm_medium=compartilhar`;
+      res.querySelector<HTMLAnchorElement>('.compartilhar')!.href = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+      res.hidden = false;
+      res.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    perguntas.forEach((sec, i) => {
+      sec.querySelectorAll<HTMLButtonElement>('.alternativa').forEach((b) =>
+        b.addEventListener('click', () => {
+          escolhas[i] = JSON.parse(b.dataset.pontos || '{}');
+          sec.querySelectorAll('.alternativa').forEach((x) => x.classList.toggle('certa', x === b));
+          setTimeout(() => (i + 1 < total ? mostrar(i + 1) : terminar()), 220);
+        }),
+      );
+      sec.querySelector('.voltar')?.addEventListener('click', () => mostrar(i - 1));
+    });
+
+    resultados.forEach((r) =>
+      r.querySelector('.refazer')!.addEventListener('click', () => {
+        escolhas.length = 0;
+        raiz.querySelectorAll('.alternativa').forEach((x) => x.classList.remove('certa'));
+        r.hidden = true;
+        mostrar(0);
+      }),
+    );
+  }
+</script>

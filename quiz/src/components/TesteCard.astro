@@ -1,0 +1,18 @@
+---
+import type { Teste } from '../data/testes';
+interface Props { teste: Teste }
+const { teste } = Astro.props;
+---
+
+<a class="quiz-card teste-card" href={`/teste/${teste.slug}/`}>
+  <div class="etiquetas">
+    <span class="etiqueta destaque">{teste.emoji} Teste de perfil</span>
+    <span class="etiqueta">{teste.publico}</span>
+  </div>
+  <h3>{teste.curto}</h3>
+  <p>{teste.descricao}</p>
+  <div class="rodape-card">
+    <span>{teste.perguntas.length} perguntas · 2 min</span>
+    <span class="jogar">Fazer o teste →</span>
+  </div>
+</a>

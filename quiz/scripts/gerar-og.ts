@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { mkdirSync } from 'node:fs';
 import { QUIZZES } from '../src/data/quizzes';
 import { categoriaPorSlug } from '../src/data/categorias';
+import { TESTES } from '../src/data/testes';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -41,6 +42,11 @@ for (const q of QUIZZES) {
   await sharp(Buffer.from(svg(q.curto, `QUIZ · ${cat.nome.toUpperCase()}`, `${q.perguntas.length} perguntas com explicação · quiz.rendaonline.org`)))
     .png({ compressionLevel: 9 })
     .toFile(`public/og/${q.slug}.png`);
+}
+for (const t of TESTES) {
+  await sharp(Buffer.from(svg(t.curto, `TESTE · ${t.publico.toUpperCase()}`, `${t.perguntas.length} perguntas · resultado na hora · quiz.rendaonline.org`)))
+    .png({ compressionLevel: 9 })
+    .toFile(`public/og/teste-${t.slug}.png`);
 }
 await sharp(Buffer.from(svg('Teste seus conhecimentos e aprenda jogando', 'QUIZ RENDA ONLINE', `${QUIZZES.length} quizzes grátis · quiz.rendaonline.org`)))
   .png({ compressionLevel: 9 })

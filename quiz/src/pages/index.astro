@@ -3,6 +3,8 @@ import Base from '../layouts/Base.astro';
 import QuizCard from '../components/QuizCard.astro';
 import { QUIZZES, quizzesDaCategoria } from '../data/quizzes';
 import { CATEGORIAS } from '../data/categorias';
+import { TESTES } from '../data/testes';
+import TesteCard from '../components/TesteCard.astro';
 import { SITE_NAME, SITE_DESCRIPTION, SITE_URL } from '../consts';
 
 const totalPerguntas = QUIZZES.reduce((s, q) => s + q.perguntas.length, 0);
@@ -23,6 +25,14 @@ const jsonLd = [
   </section>
 
   <div class="largura">
+    <section class="secao destaque-testes" id="testes">
+      <h2>Testes rápidos para você e seu negócio</h2>
+      <p>Em 2 minutos você descobre seu perfil e recebe o próximo passo certo.</p>
+      <div class="grade">
+        {TESTES.map((t) => <TesteCard teste={t} />)}
+      </div>
+    </section>
+
     <section class="secao" id="categorias">
       <h2>Categorias</h2>
       <div class="categorias">
