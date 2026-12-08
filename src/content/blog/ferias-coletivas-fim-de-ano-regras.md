@@ -1,6 +1,6 @@
 ---
 title: "Férias coletivas de fim de ano 2026: regras, quanto recebo, desconto das férias e quem tem menos de 12 meses"
-description: "Empresa vai parar no fim do ano? Veja as regras das férias coletivas: aviso de 15 dias, mínimo de 10 dias, pagamento com 1/3 dois dias antes, o que acontece com quem tem menos de 1 ano e exemplos por salário."
+description: "Regras das férias coletivas: aviso de 15 dias, mínimo de 10 dias, pagamento com 1/3 dois dias antes, quem tem menos de 1 ano e valores por salário."
 pubDate: 2026-12-08
 category: dinheiro
 tags: ["ferias coletivas", "ferias", "clt", "direitos do trabalhador", "salario"]
