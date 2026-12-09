@@ -95,6 +95,12 @@ const FERRAMENTAS: Record<string, { gancho: string; texto: string; titulo: strin
     texto: 'Coloque o valor, a parcela e o prazo: a calculadora mostra a taxa real, quanto ainda falta de juros, a comparação com a média do Banco Central e quanto você economiza levando a dívida para outro banco.',
     prioridade: 2,
   },
+  'simulador-financiamento-imobiliario': {
+    titulo: 'Dá para pagar menos no financiamento da casa?',
+    gancho: 'Tem financiamento imobiliário? Veja quanto o seu FGTS corta de juros 👇',
+    texto: 'Simule a amortização com o FGTS, compare reduzir o prazo ou a parcela, SAC x Price e veja se a portabilidade para outro banco compensa. Grátis, sem cadastro e sem promessa milagrosa.',
+    prioridade: 2,
+  },
   'calculadora-rescisao': {
     titulo: 'Quanto você recebe na rescisão?',
     gancho: 'Saiu ou vai sair do emprego? Confira se a rescisão está certa antes de assinar.',
@@ -343,7 +349,9 @@ export async function getSocialItems(): Promise<SocialItem[]> {
       cta: 'Calcule grátis',
       gancho: f?.gancho ?? `${t.name}: grátis e sem cadastro.`,
       texto: f?.texto ?? t.summary,
-      hashtags: t.slug === 'calculadora-juros-divida'
+      hashtags: t.slug === 'simulador-financiamento-imobiliario'
+        ? ['#financiamentoimobiliario', '#fgts', '#casapropria', '#educacaofinanceira', '#financaspessoais']
+        : t.slug === 'calculadora-juros-divida'
         ? ['#dividas', '#emprestimo', '#portabilidade', '#educacaofinanceira', '#financaspessoais']
         : t.slug.includes('freelancer') || t.slug.includes('mei')
         ? ['#freelancer', '#mei', '#empreendedorismo', '#rendaextra', '#financas']

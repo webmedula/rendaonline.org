@@ -2,6 +2,7 @@
 title: "Portabilidade de crédito: como funciona e como pedir para pagar menos juros (2026)"
 description: "Passo a passo para levar empréstimo, consignado ou financiamento para um banco mais barato, quando compensa, quanto dá para economizar e os golpes que você precisa evitar."
 pubDate: 2026-11-22
+updatedDate: 2026-12-09
 category: dinheiro
 tags: ["portabilidade", "dividas", "emprestimo", "consignado", "juros"]
 socialTitle: "Portabilidade: pague menos juros"
@@ -32,7 +33,7 @@ Este guia explica **como funciona**, **quando compensa**, o **passo a passo para
 | Consignado INSS, servidor público e CLT | Sim | É onde a portabilidade mais acontece. |
 | Empréstimo pessoal | Sim | Bancos médios e digitais costumam disputar. |
 | Financiamento de veículo | Sim | O gravame do carro passa para o banco novo. |
-| Financiamento imobiliário | Sim | Tem custo de cartório para registrar a troca. |
+| Financiamento imobiliário | Sim | Tem custo de avaliação e de cartório. Veja o [guia da portabilidade do financiamento](/portabilidade-financiamento-imobiliario/). |
 | Rotativo do cartão e cheque especial | Não | A saída é trocar por um empréstimo mais barato. |
 
 ## Quando a portabilidade compensa

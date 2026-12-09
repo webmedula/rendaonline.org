@@ -1019,6 +1019,24 @@ button.btn { border: 0; cursor: pointer; font: inherit; font-weight: 600; }
 .dv-share .btn { width: 100%; text-align: center; }
 @media (min-width: 640px) { .dv-share .btn { width: auto; } }
 
+/* ---------- Simulador de financiamento imobiliário (/ferramentas/simulador-financiamento-imobiliario/) ---------- */
+.fi-tabs { grid-template-columns: repeat(3, 1fr); }
+.fi-tabs button { font-size: 0.85rem; line-height: 1.2; padding: 0.5em 0.3em; }
+@media (min-width: 640px) { .fi-tabs button { font-size: 0.92rem; } }
+.fi-cmp td:not(:first-child), .fi-anual td:not(:first-child) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fi-cmp td:first-child { font-weight: 600; }
+@media (max-width: 520px) {
+  .fi-cmp, .fi-anual { font-size: 0.78rem; }
+  .fi-cmp th, .fi-cmp td, .fi-anual th, .fi-anual td { padding: 0.45em 0.35em; }
+}
+.fi-bars { display: grid; gap: 0.45rem; margin: 0 0 1rem; }
+.fi-bar { display: grid; grid-template-columns: 7.5rem 1fr auto; gap: 0.6rem; align-items: center; font-size: 0.88rem; }
+.fi-bar > div { height: 12px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.fi-bar i { display: block; height: 100%; background: var(--dv-debt); border-radius: 999px; }
+.fi-bar--on i { background: var(--accent); }
+.fi-bar strong { font-variant-numeric: tabular-nums; font-size: 0.88rem; }
+@media (max-width: 420px) { .fi-bar { grid-template-columns: 1fr auto; } .fi-bar > div { grid-column: 1 / -1; grid-row: 2; } }
+
 /* ---------- Taxas de juros do mês (/taxas-de-juros/) ---------- */
 .tx-grid { max-width: var(--max); margin: 1.5rem auto; display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .tx-card { border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem 1rem; background: var(--bg-soft); display: flex; flex-direction: column; gap: 0.15rem; }
