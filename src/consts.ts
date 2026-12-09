@@ -237,6 +237,12 @@ export const TOOLS = [
     summary: 'Descubra a taxa real do seu empréstimo, quanto ainda vai pagar de juros e quanto economiza com portabilidade.',
   },
   {
+    slug: 'simulador-financiamento-imobiliario',
+    name: 'Simulador de financiamento imobiliário',
+    short: 'Financiamento imobiliário',
+    summary: 'Quanto economiza amortizando com o FGTS, reduzir prazo ou parcela, SAC x Price e se a portabilidade compensa.',
+  },
+  {
     slug: 'escala-de-trabalho',
     name: 'Escala de trabalho: folgas e horas (5x2, 6x1, 12x36)',
     short: 'Escala de trabalho',

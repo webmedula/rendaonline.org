@@ -1,0 +1,226 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import { brl } from '../../lib/calc';
+import { pct, anual, duracao } from '../../lib/divida';
+import { simular, mensalDeAnual } from '../../lib/financiamento';
+import { TAXAS } from '../../data/taxas-juros';
+
+// Exemplos calculados no build (aparecem no texto da página).
+const exSaldo = 250000;
+const exN = 300;
+const exTaxa = 0.115;
+const exI = mensalDeAnual(exTaxa);
+const exFgts = 20000;
+const base = simular({ saldo: exSaldo, i: exI, n: exN, sistema: 'sac' });
+const exPrazo = simular({ saldo: exSaldo, i: exI, n: exN, sistema: 'sac', extraHoje: exFgts, modo: 'prazo' });
+const exParcela = simular({ saldo: exSaldo, i: exI, n: exN, sistema: 'sac', extraHoje: exFgts, modo: 'parcela' });
+
+const cmpV = 300000;
+const cmpN = 360;
+const sac = simular({ saldo: cmpV, i: exI, n: cmpN, sistema: 'sac' });
+const price = simular({ saldo: cmpV, i: exI, n: cmpN, sistema: 'price' });
+
+const mediaBcMes = (TAXAS.imobiliario.mensal ?? 1.1) / 100;
+const mediaBcAno = pct(anual(mediaBcMes), 2);
+const refBc = TAXAS.imobiliario.ref.split(' (')[0];
+
+const aviso =
+  'Simulação para fins educativos. Os valores são estimativas pelos sistemas SAC e Price, com juros compostos mensais, e podem diferir do contrato por seguros (MIP e DFI), taxa de administração, correção pela TR ou outro índice, datas e arredondamentos. Regras do FGTS conforme a Lei 8.036/1990 e as resoluções do Conselho Curador do FGTS; confirme sempre com o seu banco. O Renda Online não oferece, não intermedeia e não recomenda crédito, e não é correspondente bancário.';
+
+const faq = [
+  {
+    q: 'Posso usar o FGTS para amortizar o financiamento da casa?',
+    a: 'Pode, se o imóvel for residencial, estiver no seu nome e você morar nele, se você tiver pelo menos 3 anos de trabalho com carteira assinada (somando empregos diferentes) e não tiver outro imóvel residencial na cidade onde mora ou trabalha nem outro financiamento ativo no SFH. O imóvel precisa estar dentro do limite do Sistema Financeiro da Habitação (hoje R$ 2,25 milhões de avaliação para contratos novos). O pedido é feito no banco que financiou.',
+  },
+  {
+    q: 'De quanto em quanto tempo posso usar o FGTS no financiamento?',
+    a: 'A lei exige um intervalo mínimo de 2 anos entre um uso e outro do FGTS para amortizar ou quitar o saldo devedor. Quem usa o FGTS para pagar parte das prestações (até 80% de 12 parcelas) também conta esse uso para o intervalo.',
+  },
+  {
+    q: 'É melhor reduzir o prazo ou a parcela?',
+    a: 'Reduzir o prazo quase sempre economiza mais juros, porque você deixa de pagar meses inteiros de juros no fim do contrato. Reduzir a parcela faz sentido quando o orçamento está apertado ou quando a parcela passa de 30% da renda. O simulador mostra as duas opções lado a lado com o valor exato da diferença.',
+  },
+  {
+    q: 'Qual a diferença entre SAC e Price?',
+    a: 'Na SAC a amortização é a mesma todo mês, então a parcela começa mais alta e vai caindo. Na Price a parcela é fixa (sem contar a correção), mas no começo quase tudo é juros. A SAC paga menos juros no total; a Price começa com parcela menor. A maioria dos bancos usa a SAC no financiamento imobiliário.',
+  },
+  {
+    q: 'Portabilidade do financiamento imobiliário compensa?',
+    a: 'Compensa quando a diferença de taxa é grande o bastante para pagar os custos da troca (avaliação do imóvel e averbação em cartório) com sobra. Como o saldo da casa é alto e o prazo é longo, até 1 ponto por cento ao ano costuma fazer diferença. O banco atual não pode recusar a portabilidade, e muitas vezes ele mesmo baixa a taxa quando você mostra a proposta do concorrente.',
+  },
+  {
+    q: 'Ação revisional de financiamento imobiliário funciona?',
+    a: 'Na maioria dos casos, não do jeito que as propagandas prometem. A Tabela Price, a SAC e a correção pela TR são legais quando estão no contrato. Uma revisão só tende a dar resultado quando há cobrança indevida comprovada, como seguro que você foi obrigado a contratar com a seguradora do banco (o STJ proíbe isso na Súmula 473) ou tarifa que não estava no contrato. Antes de pagar advogado, simule a amortização e a portabilidade: são caminhos garantidos.',
+  },
+  {
+    q: 'Por que a parcela do meu contrato é diferente da simulação?',
+    a: 'Porque o boleto inclui seguros obrigatórios (morte e invalidez, e danos ao imóvel), taxa de administração e, em muitos contratos, a correção do saldo pela TR. Para chegar mais perto, informe a TR em "Mais opções" e compare a parte de juros e amortização que aparece no extrato do financiamento.',
+  },
+  {
+    q: 'O simulador pede meus dados?',
+    a: 'Não. Você não informa CPF, nome nem banco, e as contas são feitas no seu próprio aparelho: nada é enviado para servidores.',
+  },
+];
+---
+
+<ToolLayout
+  slug="simulador-financiamento-imobiliario"
+  title="Simulador de financiamento imobiliário: FGTS, SAC x Price e portabilidade"
+  description="Simule quanto economiza amortizando o financiamento da casa com o FGTS, se é melhor reduzir prazo ou parcela, a diferença entre SAC e Price e se a portabilidade compensa."
+  h1="Simulador de financiamento imobiliário"
+  lead="Veja quanto você economiza usando o FGTS ou um dinheiro extra para amortizar, se vale mais a pena reduzir o prazo ou a parcela, quanto muda entre SAC e Price e se levar o financiamento para outro banco compensa."
+  selo="Regras do FGTS e taxas de 2026"
+  aviso={aviso}
+  faq={faq}
+>
+  <Fragment slot="calc">
+    <form class="calc-form dv-form fi-form" id="f" novalidate>
+      <input type="hidden" name="aba" value="amortizar" />
+      <div class="full dv-seg" role="group" aria-label="O que você quer simular">
+        <span class="dv-seg__label">O que você quer simular?</span>
+        <div class="dv-seg__btns fi-tabs">
+          <button type="button" data-aba="amortizar" aria-pressed="true">Amortizar / FGTS</button>
+          <button type="button" data-aba="comparar" aria-pressed="false">SAC x Price</button>
+          <button type="button" data-aba="portar" aria-pressed="false">Portabilidade</button>
+        </div>
+      </div>
+
+      <label data-show="amortizar portar">Saldo devedor hoje (R$)
+        <span class="hint">no app ou no extrato do financiamento</span>
+        <input name="saldo" inputmode="decimal" placeholder="Ex.: 250.000,00" autocomplete="off" />
+      </label>
+      <label data-show="comparar">Valor financiado (R$)
+        <span class="hint">preço do imóvel menos a entrada</span>
+        <input name="valor" inputmode="decimal" placeholder="Ex.: 300.000,00" autocomplete="off" />
+      </label>
+      <label data-show="amortizar portar">Parcelas que faltam
+        <input name="faltam" type="number" min="1" max="600" inputmode="numeric" placeholder="Ex.: 300" />
+      </label>
+      <label data-show="comparar">Prazo (meses)
+        <span class="hint">até 420 meses (35 anos)</span>
+        <input name="prazo" type="number" min="1" max="600" inputmode="numeric" placeholder="Ex.: 360" />
+      </label>
+      <label data-show="amortizar comparar portar"><span data-show="amortizar comparar">Taxa de juros (% ao ano)</span><span data-show="portar">Taxa atual (% ao ano)</span>
+        <span class="hint">a taxa efetiva do contrato; média do BC: {mediaBcAno}</span>
+        <input name="taxa" inputmode="decimal" placeholder="Ex.: 11,5" autocomplete="off" />
+      </label>
+      <label data-show="portar">Taxa do outro banco (% ao ano)
+        <span class="hint">a proposta que você recebeu ou quer pedir</span>
+        <input name="nova" inputmode="decimal" placeholder="Ex.: 10,5" autocomplete="off" />
+      </label>
+      <label data-show="amortizar portar">Sistema do contrato
+        <select name="sistema">
+          <option value="sac" selected>SAC (parcela vai caindo)</option>
+          <option value="price">Price (parcela fixa)</option>
+        </select>
+      </label>
+      <label data-show="amortizar">Valor para amortizar (R$)
+        <span class="hint">saldo do FGTS ou dinheiro guardado</span>
+        <input name="extra" inputmode="decimal" placeholder="Ex.: 20.000,00" autocomplete="off" />
+      </label>
+      <label class="check full" data-show="amortizar">
+        <input type="checkbox" name="repetir" /> Usar o mesmo valor de novo a cada 2 anos (intervalo mínimo do FGTS)
+      </label>
+      <label data-show="comparar">Renda bruta da família (R$) <span class="hint">opcional; para ver se a parcela cabe</span>
+        <input name="renda" inputmode="decimal" placeholder="Ex.: 9.000,00" autocomplete="off" />
+      </label>
+      <label data-show="portar">Custos da troca (R$)
+        <span class="hint">avaliação do imóvel + cartório; vazio usa R$ 4.000</span>
+        <input name="custos" inputmode="decimal" placeholder="Ex.: 4.000,00" autocomplete="off" />
+      </label>
+
+      <details class="full dv-more">
+        <summary>Mais opções (TR e seguros)</summary>
+        <label>Correção do saldo pela TR (% ao mês) <span class="hint">em 2026 a TR ficou perto de 0,15% ao mês; vazio = sem correção</span>
+          <input name="tr" inputmode="decimal" placeholder="Ex.: 0,15" autocomplete="off" />
+        </label>
+        <label>Seguros e taxas por mês (R$) <span class="hint">MIP, DFI e taxa de administração, no boleto</span>
+          <input name="fixo" inputmode="decimal" placeholder="Ex.: 90,00" autocomplete="off" />
+        </label>
+      </details>
+
+      <button class="btn full" type="submit">Simular</button>
+      <p class="full small muted dv-privacy">🔒 Sem CPF, sem cadastro. As contas são feitas no seu aparelho e nada é enviado.</p>
+    </form>
+    <div class="calc-result dv-result" id="r" hidden aria-live="polite"></div>
+  </Fragment>
+
+  <h2>Amortizar com o FGTS: reduzir o prazo ou a parcela?</h2>
+  <p>
+    Quando você amortiza, todo o valor vai direto para abater o saldo devedor, sem juros. O banco então pergunta o que fazer com o
+    contrato: <strong>manter a parcela e encurtar o prazo</strong> ou <strong>manter o prazo e baixar a parcela</strong>. As duas opções
+    economizam juros, mas não na mesma medida.
+  </p>
+  <h3>Exemplo com {brl(exFgts)} do FGTS</h3>
+  <p>
+    Saldo de {brl(exSaldo)}, {exN} parcelas pela SAC e juros de {pct(exTaxa, 1)} ao ano. Sem amortizar, ainda faltam
+    {' '}{brl(base.juros)} de juros. Usando {brl(exFgts)} do FGTS:
+  </p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th></th><th>Reduzir o prazo</th><th>Reduzir a parcela</th></tr></thead>
+      <tbody>
+        <tr><td>Próxima parcela</td><td>{brl(exPrazo.primeira)}</td><td>{brl(exParcela.primeira)}</td></tr>
+        <tr><td>Parcelas que faltam</td><td>{exPrazo.meses}</td><td>{exParcela.meses}</td></tr>
+        <tr><td>Juros economizados</td><td><strong>{brl(base.juros - exPrazo.juros)}</strong></td><td>{brl(base.juros - exParcela.juros)}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Reduzindo o prazo, o contrato termina {duracao(exN - exPrazo.meses)} antes e a economia é quase o dobro. Reduzir a parcela só vale mais
+    quando o orçamento está apertado. Regras, documentos e o passo a passo estão no guia
+    <a href="/fgts-para-amortizar-financiamento-imobiliario/">como usar o FGTS para amortizar o financiamento</a>, e a comparação completa em
+    <a href="/reduzir-prazo-ou-parcela-financiamento/">reduzir prazo ou parcela: o que as propagandas não contam</a>.
+  </p>
+
+  <h3>Quem pode usar o FGTS no financiamento</h3>
+  <ul>
+    <li>Pelo menos <strong>3 anos de trabalho com carteira assinada</strong>, somando empregos diferentes.</li>
+    <li>O imóvel é <strong>residencial, está no seu nome e você mora nele</strong>.</li>
+    <li>Você <strong>não tem outro imóvel residencial</strong> na cidade onde mora ou trabalha (nem nas vizinhas ou na região metropolitana) e não tem outro financiamento ativo no SFH.</li>
+    <li>O imóvel cabe no limite do SFH: <strong>R$ 2,25 milhões</strong> de avaliação para contratos assinados a partir de 10/10/2025.</li>
+    <li>Intervalo mínimo de <strong>2 anos</strong> desde o último uso do FGTS no contrato.</li>
+  </ul>
+
+  <h2>SAC ou Price: qual paga menos juros?</h2>
+  <p>
+    Num financiamento de {brl(cmpV)} em {cmpN} meses a {pct(exTaxa, 1)} ao ano, a SAC começa com parcela de {brl(sac.primeira)} e termina em
+    {' '}{brl(sac.ultima)}. A Price fica em {brl(price.primeira)} do começo ao fim. A Price cabe melhor no bolso no início, mas custa
+    <strong>{brl(price.juros - sac.juros)} a mais de juros</strong> no total ({brl(price.juros)} contra {brl(sac.juros)}), porque o saldo cai
+    bem mais devagar nos primeiros anos.
+  </p>
+  <p>
+    Os bancos costumam limitar a parcela a cerca de 30% da renda bruta da família. Por isso a SAC exige uma renda maior para o mesmo
+    imóvel. Escolha <em>SAC x Price</em> no simulador e informe a renda para ver se a primeira parcela cabe.
+  </p>
+
+  <h2>Portabilidade: levar o financiamento para um banco mais barato</h2>
+  <p>
+    A portabilidade é um direito garantido pelo Conselho Monetário Nacional: o banco novo quita o saldo no banco antigo e você passa a pagar
+    a ele, com o mesmo prazo ou menor. O banco atual não pode recusar nem cobrar tarifa pela transferência. Os custos que existem são a
+    <strong>avaliação do imóvel</strong> e a <strong>averbação no cartório</strong>, que juntos costumam ficar entre R$ 3 mil e R$ 5 mil,
+    conforme o estado e o banco. Não há ITBI, porque o imóvel não muda de dono.
+  </p>
+  <p>
+    A média do Banco Central para financiamento imobiliário foi de {mediaBcAno} ao ano ({refBc}), e as taxas de balcão dos grandes bancos
+    no SBPE partiam de cerca de 11% a 15% ao ano mais TR no fim de 2026. Quem fechou contrato com taxa alta pode ganhar muito com a troca.
+    Veja o passo a passo em <a href="/portabilidade-financiamento-imobiliario/">portabilidade de financiamento imobiliário: como fazer</a>.
+  </p>
+
+  <h2>O que é verdade nas propagandas de "reduzir a parcela"</h2>
+  <ul>
+    <li><strong>Verdade:</strong> amortizar com o FGTS, fazer portabilidade e trocar a seguradora do seguro habitacional podem baixar a parcela ou o prazo. São direitos seus e você mesmo pede ao banco.</li>
+    <li><strong>Verdade:</strong> você pode amortizar com dinheiro próprio a qualquer momento, sem multa, e o banco tira os juros do valor antecipado.</li>
+    <li><strong>Exagero:</strong> "revisão" que promete cortar a parcela pela metade. A Price, a SAC e a TR são legais quando estão no contrato; ação revisional só costuma dar resultado com cobrança indevida comprovada.</li>
+    <li><strong>Golpe:</strong> quem pede depósito antecipado, "taxa de liberação" ou orienta a parar de pagar as parcelas. Atrasar o financiamento pode levar à perda do imóvel.</li>
+  </ul>
+  <p>
+    Tem outras dívidas além da casa? A <a href="/ferramentas/calculadora-juros-divida/">calculadora de juros da dívida e portabilidade</a> mostra
+    a taxa real de empréstimos, consignados e cartão, e a <a href="/taxas-de-juros/">página de taxas de juros</a> traz as médias do Banco Central
+    mês a mês.
+  </p>
+</ToolLayout>
+
+<script>
+  import '../../scripts/simulador-financiamento';
+</script>

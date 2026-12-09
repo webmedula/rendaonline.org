@@ -151,7 +151,11 @@ const ld = [
             </svg>
           )}
           <p class="tx-ref">{l.ref}</p>
-          <a class="tx-link" href={`/ferramentas/calculadora-juros-divida/?tipo=${l.k}`}>Comparar com a minha taxa →</a>
+          {l.k === 'imobiliario' ? (
+            <a class="tx-link" href="/ferramentas/simulador-financiamento-imobiliario/">Simular FGTS e portabilidade →</a>
+          ) : (
+            <a class="tx-link" href={`/ferramentas/calculadora-juros-divida/?tipo=${l.k}`}>Comparar com a minha taxa →</a>
+          )}
         </article>
       ))
     }
