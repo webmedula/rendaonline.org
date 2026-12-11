@@ -64,7 +64,7 @@ Cada artigo, calculadora, página de destaque e review de plataforma vira post s
 | `/pinterest/<pasta>.xml` | Um feed por pasta do Pinterest (calculadoras, financas, trabalho, ia, negocios). A pasta de cada conteúdo é decidida por `quadroDe()` em `src/lib/social.ts`. `/pinterest.xml` ficou vazio de propósito |
 | `/links/` | Página do link da bio do Instagram |
 
-O workflow `.github/workflows/redes-sociais.yml` roda de hora em hora (8h às 21h de Brasília) e posta 1 conteúdo por vez, no ritmo de `scripts/social/publicar.mjs` (Instagram até 2 por dia com 6h de intervalo, Facebook até 3 com 4h) no Facebook e no Instagram pela API oficial da Meta. Artigo novo passa na frente; depois vem a fila por prioridade, e o que já foi postado volta a circular depois de 30 dias. O que já saiu fica registrado em `social/publicados.json`.
+O workflow `.github/workflows/redes-sociais.yml` roda de hora em hora (8h às 21h de Brasília) e posta 1 conteúdo por vez, no ritmo de `scripts/social/publicar.mjs`: por dia, 1 imagem + 1 Reel no Instagram e 2 imagens + 1 Reel no Facebook. O Reel é um vídeo vertical de 9 segundos gerado com ffmpeg a partir da imagem do conteúdo (`scripts/social/reel.mjs`). Tudo pela API oficial da Meta. Artigo novo passa na frente; depois vem a fila por prioridade, e o que já foi postado volta a circular depois de 30 dias. O que já saiu fica registrado em `social/publicados.json`.
 
 - Segredo necessário: `META_PAGE_TOKEN` (token da Página do Facebook, que não expira). Sem ele o robô só mostra o que postaria.
 - Testar sem postar: Actions → "Redes sociais" → Run workflow → modo `teste`.

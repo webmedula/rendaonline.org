@@ -6,7 +6,7 @@ name: Redes sociais (Facebook e Instagram)
 on:
   schedule:
     # De hora em hora no horário comercial: o GitHub atrasa os agendamentos, então quem decide se posta é o script
-    # (janela 8h-21h59 de Brasília, Instagram até 2/dia com 6h de intervalo, Facebook até 3/dia com 4h).
+    # (janela 8h-21h59 de Brasília; por dia: 1 imagem + 1 Reel no Instagram, 2 imagens + 1 Reel no Facebook).
     - cron: '17 0,11-23 * * *' # 8h17 às 21h17 de Brasília
   workflow_dispatch:
     inputs:
@@ -16,8 +16,8 @@ on:
         options: [teste, publicar]
         default: teste
       plataformas:
-        description: 'facebook,instagram'
-        default: 'facebook,instagram'
+        description: 'facebook,instagram,facebook_reels,instagram_reels'
+        default: 'facebook,instagram,facebook_reels,instagram_reels'
       item:
         description: 'id de um conteúdo específico (opcional, ver /social/fila.json)'
         required: false
@@ -39,11 +39,14 @@ jobs:
         with:
           node-version: 22
 
+      - name: Instalar ffmpeg (para os Reels)
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
       - name: Postar
         env:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
           MODO: ${{ inputs.modo || 'publicar' }}
-          PLATAFORMAS: ${{ inputs.plataformas || 'facebook,instagram' }}
+          PLATAFORMAS: ${{ inputs.plataformas || 'facebook,instagram,facebook_reels,instagram_reels' }}
           ITEM: ${{ inputs.item }}
         run: node scripts/social/publicar.mjs
 
