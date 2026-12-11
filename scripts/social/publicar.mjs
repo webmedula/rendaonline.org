@@ -22,6 +22,27 @@ const NOVO_ATE = 4 * DIA; // artigo publicado há menos de 4 dias fura a fila
 const REPETIR_APOS = 30 * DIA; // conteúdo antigo volta a circular depois de 30 dias
 // Artigos de antes da estreia do robô entram na fila normal (senão os 16 primeiros passariam na frente de tudo).
 const ESTREIA = Date.parse('2026-11-15T00:00:00Z');
+// O agendamento do GitHub atrasa horas (posts saíam de madrugada). Então o robô roda de hora em hora
+// e só posta dentro da janela de Brasília, respeitando um intervalo mínimo e um limite por dia.
+const JANELA = { inicio: 8, fim: 21 }; // horas de Brasília (posta das 8h às 21h59)
+const RITMO = {
+  facebook: { porDia: 3, intervaloH: 4 },
+  instagram: { porDia: 2, intervaloH: 6 },
+};
+const horaBrasilia = (t) => new Date(t - 3 * 3600000).getUTCHours();
+const diaBrasilia = (t) => new Date(t - 3 * 3600000).toISOString().slice(0, 10);
+function foraDoRitmo(plat, feitos, agora) {
+  const h = horaBrasilia(agora);
+  if (h < JANELA.inicio || h > JANELA.fim) return `fora da janela (${h}h em Brasília; posta das ${JANELA.inicio}h às ${JANELA.fim}h59)`;
+  const r = RITMO[plat];
+  if (!r) return '';
+  const datas = Object.values(feitos).map((d) => Date.parse(d)).filter(Number.isFinite);
+  const hoje = datas.filter((t) => diaBrasilia(t) === diaBrasilia(agora)).length;
+  if (hoje >= r.porDia) return `já postou ${hoje} hoje (limite ${r.porDia})`;
+  const ultima = Math.max(0, ...datas);
+  if (agora - ultima < r.intervaloH * 3600000) return `última postagem há menos de ${r.intervaloH}h`;
+  return '';
+}
 
 const resumo = [];
 const log = (s = '') => { console.log(s); resumo.push(s); };
@@ -109,6 +130,8 @@ async function main() {
   let falhas = 0;
   for (const plat of PLATAFORMAS) {
     estado[plat] ??= {};
+    const espera = ITEM || MODO === 'teste' ? '' : foraDoRitmo(plat, estado[plat], agora);
+    if (espera) { log(''); log(`### ${plat}`); log(`Aguardando: ${espera}.`); continue; }
     const item = escolher(itens, estado[plat], agora);
     log('');
     log(`### ${plat}`);
