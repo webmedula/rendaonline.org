@@ -97,6 +97,7 @@ export default defineConfig({
         !page.includes('/materiais/') &&
         !page.includes('/quiz-renda-extra/resultado/') &&
         !page.endsWith('/links/') &&
+        !page.endsWith('/busca/') &&
         !licitacoesSemIndex.has(page),
       serialize(item) {
         // Páginas que listam artigos mudam sempre que sai um artigo novo.

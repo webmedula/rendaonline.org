@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { TOOLS, whatsappLink } from '../consts';
+
+// Página de resultados (/busca/?q=...). Também é o destino da caixa de busca do Google (SearchAction na home).
+// noindex: páginas de resultado de busca interna não devem ir para o Google.
+const atalhos = [
+  ...TOOLS.slice(0, 8).map((t) => [t.short, `/ferramentas/${t.slug}/`]),
+  ['Licitações abertas', '/licitacoes/'],
+  ['Gerador de senha e chaves', '/ferramentas/gerador-de-chaves/'],
+  ['Trabalho online', '/trabalho-online/'],
+  ['Serviços para empresas', '/servicos/'],
+];
+---
+
+<BaseLayout title="Buscar no site" description="Encontre calculadoras, ferramentas grátis, serviços e artigos do Renda Online." noindex>
+  <section class="busca-pagina">
+    <h1>Buscar no site</h1>
+    <form class="busca-form" action="/busca/" method="get" role="search">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <label class="sr-only" for="busca-pagina">O que você procura?</label>
+      <input id="busca-pagina" name="q" type="search" placeholder="Ex.: rescisão, senha, WhatsApp, salário 3000" autocomplete="off" spellcheck="false" enterkeyhint="search"
+        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="busca-pagina-lista" autofocus />
+    </form>
+    <ul class="busca-lista busca-lista--pagina" id="busca-pagina-lista" role="listbox" aria-label="Resultados da busca" aria-live="polite"></ul>
+    <div class="busca-sugestoes busca-pagina-sugestoes">
+      <p>Mais procurados</p>
+      <ul>{atalhos.map(([nome, url]) => <li><a href={url}>{nome}</a></li>)}</ul>
+    </div>
+    <p class="busca-ajuda">
+      Não achou o que precisava? <a href={whatsappLink('Olá! Procurei no site do Renda Online e não encontrei: ')} rel="noopener">Pergunte pelo WhatsApp</a>.
+    </p>
+  </section>
+</BaseLayout>
+
+<style>
+  .busca-pagina { max-width: 44rem; margin: 2rem auto 3rem; }
+  .busca-pagina h1 { margin-bottom: 1rem; }
+  .busca-lista--pagina { max-height: none; overflow: visible; margin-top: 1rem; }
+  .busca-ajuda { margin-top: 2rem; color: var(--text-muted); font-size: 0.95rem; }
+</style>

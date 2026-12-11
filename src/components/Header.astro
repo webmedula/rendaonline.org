@@ -3,6 +3,19 @@ import { CATEGORIES } from '../consts';
 const path = Astro.url.pathname;
 const inConteudos = path.startsWith('/categoria/') || path.startsWith('/blog/');
 const cur = (match: boolean) => (match ? 'page' : undefined);
+// Atalhos que aparecem quando a busca abre, antes de digitar.
+const SUGESTOES = [
+  ['Salário líquido', '/ferramentas/calculadora-salario-liquido/'],
+  ['Rescisão', '/ferramentas/calculadora-rescisao/'],
+  ['Juros da dívida', '/ferramentas/calculadora-juros-divida/'],
+  ['Financiamento imobiliário', '/ferramentas/simulador-financiamento-imobiliario/'],
+  ['Escala 6x1 / 12x36', '/ferramentas/escala-de-trabalho/'],
+  ['Licitações abertas', '/licitacoes/'],
+  ['Gerador de senha', '/ferramentas/gerador-de-senha/'],
+  ['Atendimento no WhatsApp com IA', '/atendimento-whatsapp-com-ia/'],
+  ['Sistemas para empresas', '/sistemas-instalados/'],
+  ['Todos os serviços', '/servicos/'],
+] as const;
 ---
 
 <header class="site-header">
@@ -12,6 +25,11 @@ const cur = (match: boolean) => (match ? 'page' : undefined);
         <source srcset="/logo-branco.png" media="(prefers-color-scheme: dark)" width="233" height="73" />
         <img src="/logo.png" alt="Renda Online" fetchpriority="high" width="181" height="56" class="brand-logo" />
       </picture>
+    </a>
+
+    <a class="busca-toggle" href="/busca/" aria-label="Buscar no site" aria-expanded="false" aria-controls="busca-painel" title="Buscar (atalho: /)">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <span class="busca-toggle-txt">Buscar</span>
     </a>
 
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-principal">
@@ -48,7 +66,30 @@ const cur = (match: boolean) => (match ? 'page' : undefined);
       </ul>
     </nav>
   </div>
+
+  <div class="busca-painel" id="busca-painel" hidden>
+    <div class="container">
+      <form class="busca-form" action="/busca/" method="get" role="search">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <label class="sr-only" for="busca-topo">Buscar no site</label>
+        <input id="busca-topo" name="q" type="search" placeholder="Calculadora, serviço, artigo…" autocomplete="off" spellcheck="false" enterkeyhint="search"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="busca-topo-lista" />
+        <button class="busca-fechar" type="button" aria-label="Fechar busca">Fechar</button>
+      </form>
+      <ul class="busca-lista" id="busca-topo-lista" role="listbox" aria-label="Resultados da busca"></ul>
+      <div class="busca-sugestoes">
+        <p>Mais procurados</p>
+        <ul>
+          {SUGESTOES.map(([nome, url]) => <li><a href={url}>{nome}</a></li>)}
+        </ul>
+      </div>
+    </div>
+  </div>
 </header>
+
+<script>
+  import '../scripts/busca';
+</script>
 
 <script is:inline>
   (function () {

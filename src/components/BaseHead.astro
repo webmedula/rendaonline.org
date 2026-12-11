@@ -35,6 +35,19 @@ const orgLd = {
   logo: `${SITE_URL}/icon-512.png`,
   sameAs: Object.values(SOCIAL),
 };
+// Caixa de busca do site nos resultados do Google (sitelinks search box) apontando para /busca/.
+const siteLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE_TITLE,
+  url: `${SITE_URL}/`,
+  inLanguage: 'pt-BR',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/busca/?q={search_term_string}` },
+    'query-input': 'required name=search_term_string',
+  },
+};
 const fullTitle = title === SITE_TITLE ? title : `${title} - ${SITE_TITLE}`;
 const seoTitle = tituloCurto(title, SITE_TITLE);
 ---
@@ -112,3 +125,4 @@ const seoTitle = tituloCurto(title, SITE_TITLE);
 </script>
 
 {Astro.url.pathname === '/' && <script type="application/ld+json" set:html={JSON.stringify(orgLd)} />}
+{Astro.url.pathname === '/' && <script type="application/ld+json" set:html={JSON.stringify(siteLd)} />}
