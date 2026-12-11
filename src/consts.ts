@@ -306,6 +306,20 @@ export const TOOLS = [
 
 export type ToolSlug = (typeof TOOLS)[number]['slug'];
 
+// Geradores para quem cria sistemas (/ferramentas/gerador-*): rodam 100% no navegador.
+// `aba` e `preset` escolhem o que o componente GeradorChaves abre primeiro.
+export const DEV_TOOLS = [
+  { slug: 'gerador-de-chaves', name: 'Gerador de chaves e secrets para sistemas', short: 'Gerador de chaves', aba: 'sistemas', preset: 'laravel', summary: 'APP_KEY do Laravel, JWT secret, salts do WordPress, chaves do Chatwoot, Evolution API e n8n, prontas para o .env.' },
+  { slug: 'gerador-de-senha', name: 'Gerador de senha forte', short: 'Gerador de senha', aba: 'senha', preset: '', summary: 'Senhas aleatórias de 8 a 128 caracteres com letras, números e símbolos, várias de uma vez.' },
+  { slug: 'gerador-de-uuid', name: 'Gerador de UUID v4 e v7', short: 'Gerador de UUID', aba: 'uuid', preset: '', summary: 'Gere até 500 UUIDs (GUID) de uma vez, v4 aleatório ou v7 ordenado por data, para banco de dados e APIs.' },
+  { slug: 'gerador-de-chave-jwt', name: 'Gerador de chave JWT secret', short: 'JWT secret', aba: 'sistemas', preset: 'jwt', summary: 'Secret de 256, 384 ou 512 bits para assinar tokens JWT com HS256, HS384 ou HS512.' },
+  { slug: 'gerador-app-key-laravel', name: 'Gerador de APP_KEY do Laravel', short: 'APP_KEY Laravel', aba: 'sistemas', preset: 'laravel', summary: 'A linha APP_KEY=base64:... pronta para colar no .env, sem precisar do artisan.' },
+  { slug: 'gerador-wordpress-salt', name: 'Gerador de chaves do WordPress (salts)', short: 'Salts WordPress', aba: 'sistemas', preset: 'wordpress', summary: 'As 8 chaves AUTH_KEY, SECURE_AUTH_KEY e salts do wp-config.php, prontas para colar.' },
+  { slug: 'gerador-hash-bcrypt', name: 'Gerador e verificador de hash bcrypt', short: 'Hash bcrypt', aba: 'bcrypt', preset: '', summary: 'Gere o hash bcrypt de uma senha com o custo que quiser e confira se uma senha bate com um hash.' },
+  { slug: 'gerador-htpasswd', name: 'Gerador de htpasswd', short: 'Gerador de htpasswd', aba: 'htpasswd', preset: '', summary: 'Linha usuário:senha criptografada para proteger pastas no Apache, Nginx, LiteSpeed e Traefik.' },
+] as const;
+export type DevToolSlug = (typeof DEV_TOOLS)[number]['slug'];
+
 // Seção Trabalho online (/trabalho-online/): tipos de plataforma avaliados.
 export const TIPOS_TRABALHO = {
   ia: { name: 'Treinar inteligência artificial', short: 'Treinar IA', description: 'Avaliar respostas de IA, anotar dados, gravar áudio e corrigir textos. Paga melhor que microtarefas comuns.' },

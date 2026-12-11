@@ -2,7 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import QuizCTA from '../../components/QuizCTA.astro';
 import CurriculoCTA from '../../components/CurriculoCTA.astro';
-import { SITE_URL, TOOLS } from '../../consts';
+import { SITE_URL, TOOLS, DEV_TOOLS } from '../../consts';
 import { ANO_TABELAS, ATUALIZADO_EM } from '../../lib/calc';
 
 const icons: Record<string, string> = {
@@ -24,7 +24,7 @@ const ld = {
   '@context': 'https://schema.org',
   '@type': 'ItemList',
   name: 'Calculadoras grátis do Renda Online',
-  itemListElement: TOOLS.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, url: `${SITE_URL}/ferramentas/${t.slug}/` })),
+  itemListElement: [...TOOLS, ...DEV_TOOLS].map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, url: `${SITE_URL}/ferramentas/${t.slug}/` })),
 };
 ---
 
@@ -56,6 +56,23 @@ const ld = {
     }
   </ul>
 
+  <section class="dev-tools" aria-labelledby="dev-tools-h">
+    <h2 id="dev-tools-h">Geradores para quem cria sites e sistemas</h2>
+    <p class="muted">Chaves para o .env, senhas fortes, UUID, bcrypt e htpasswd. Tudo gerado no seu navegador, nada é enviado.</p>
+    <ul class="tool-grid">
+      {
+        DEV_TOOLS.map((t) => (
+          <li class="tool-card">
+            <h3>
+              <a href={`/ferramentas/${t.slug}/`}>{t.name}</a>
+            </h3>
+            <p>{t.summary}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
   <p class="tool-note">
     📊 Veja também as <a href="/taxas-de-juros/"><strong>taxas de juros do mês</strong></a>: a média de cada tipo de crédito segundo o Banco Central, atualizada sozinha.
   </p>
@@ -84,3 +101,9 @@ const ld = {
     </p>
   </section>
 </BaseLayout>
+
+<style>
+  .dev-tools { margin: 2.5rem 0 1.5rem; }
+  .dev-tools h2 { margin-bottom: 0.3rem; }
+  .dev-tools > p { margin-top: 0; }
+</style>

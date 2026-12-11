@@ -1,0 +1,76 @@
+---
+import DevToolLayout from '../../layouts/DevToolLayout.astro';
+
+const faq = [
+  {
+    q: 'É seguro gerar chaves num site?',
+    a: 'Aqui, sim, porque a chave nasce no seu navegador com crypto.getRandomValues, a fonte de números aleatórios própria para criptografia, e não é enviada para lugar nenhum. Ela não vai para o endereço da página, não fica salva e some quando você fecha a aba. Se preferir, cada opção mostra o comando para gerar o mesmo tipo de chave direto no servidor.',
+  },
+  {
+    q: 'Qual a diferença entre chave, secret, token e salt?',
+    a: 'Na prática, todos são sequências aleatórias. Chave ou secret é o valor que o sistema usa para criptografar ou assinar (APP_KEY, JWT_SECRET). Token é o valor que alguém apresenta para provar que tem acesso (token de API). Salt é um valor aleatório misturado à senha antes de gerar o hash, para que senhas iguais não fiquem com hashes iguais.',
+  },
+  {
+    q: 'Qual tamanho de chave devo usar?',
+    a: 'Para segredos de sistema, 256 bits (32 bytes) é o padrão seguro e é o que Laravel, Auth.js e a maioria das bibliotecas usam. Para JWT com HS512, use 512 bits. Mais que isso não atrapalha, mas também não traz ganho real.',
+  },
+  {
+    q: 'Posso usar a mesma chave em dois sistemas?',
+    a: 'Não. Gere uma chave para cada sistema e para cada ambiente (desenvolvimento, homologação, produção). Se uma vazar, só aquele sistema fica exposto, e você troca uma chave em vez de várias.',
+  },
+  {
+    q: 'O que acontece se eu trocar a APP_KEY ou a chave de criptografia depois?',
+    a: 'Tudo o que foi criptografado com a chave antiga deixa de abrir. No Laravel, sessões e cookies são invalidados e dados salvos com Crypt não abrem mais. No n8n, as credenciais salvas param de funcionar. Troque só com plano, e guarde a chave em local seguro desde o primeiro dia.',
+  },
+];
+---
+
+<DevToolLayout
+  slug="gerador-de-chaves"
+  title="Gerador de chaves e secrets: APP_KEY, JWT, WordPress, UUID e senhas"
+  description="Gere chaves aleatórias seguras para .env: APP_KEY do Laravel, JWT secret, salts do WordPress, SECRET_KEY_BASE do Chatwoot, Evolution API, n8n, UUID, senhas e bcrypt. Grátis, no navegador."
+  h1="Gerador de chaves e secrets para sistemas"
+  lead="Escolha o sistema e copie a linha pronta para o .env. Tem também chave aleatória em hex ou base64, senha forte, UUID v4 e v7, hash bcrypt e htpasswd, tudo gerado no seu navegador."
+  faq={faq}
+>
+  <h2>Chaves prontas para cada sistema</h2>
+  <p>
+    Quem instala sistemas toda semana sabe: na hora de preencher o <code>.env</code> sempre falta uma chave, e o comando que gera
+    ela depende de ter PHP, Ruby ou Python instalado. Este gerador entrega a linha no formato que cada sistema espera:
+  </p>
+  <ul>
+    <li><strong>Laravel:</strong> <code>APP_KEY=base64:...</code> com 32 bytes, igual ao <code>php artisan key:generate</code>. Veja a página do <a href="/ferramentas/gerador-app-key-laravel/">gerador de APP_KEY</a>.</li>
+    <li><strong>JWT:</strong> secret de 256, 384 ou 512 bits em base64url, base64 ou hex. Detalhes no <a href="/ferramentas/gerador-de-chave-jwt/">gerador de JWT secret</a>.</li>
+    <li><strong>WordPress:</strong> as 8 linhas <code>define</code> de chaves e salts do <code>wp-config.php</code>. Veja o <a href="/ferramentas/gerador-wordpress-salt/">gerador de salts</a>.</li>
+    <li><strong>Chatwoot e Rails:</strong> <code>SECRET_KEY_BASE</code> de 128 caracteres hexadecimais, o mesmo que o <code>rails secret</code>.</li>
+    <li><strong>Evolution API:</strong> <code>AUTHENTICATION_API_KEY</code>, a chave global que protege todas as instâncias de WhatsApp.</li>
+    <li><strong>n8n:</strong> <code>N8N_ENCRYPTION_KEY</code>, que criptografa as credenciais salvas.</li>
+    <li><strong>Next.js:</strong> <code>AUTH_SECRET</code> do Auth.js (e <code>NEXTAUTH_SECRET</code> do NextAuth v4).</li>
+    <li><strong>Django:</strong> <code>SECRET_KEY</code> de 50 caracteres no alfabeto do próprio Django.</li>
+    <li><strong>Token de API ou webhook:</strong> 40 caracteres só com letras e números, que não quebram URL nem cabeçalho.</li>
+  </ul>
+
+  <h2>Chave aleatória em hex, base64 ou só letras e números</h2>
+  <p>
+    Na aba <strong>Chave aleatória</strong> você escolhe o formato e o tamanho e gera até 500 de uma vez. Use hexadecimal quando o
+    sistema pede "64 caracteres hex", base64url quando a chave vai em URL ou cabeçalho, e "letras e números" quando o campo não aceita
+    símbolos. Também dá para informar só os caracteres que você quer, por exemplo para códigos de convite sem letras parecidas.
+  </p>
+
+  <h2>Boas práticas com chaves e secrets</h2>
+  <ul>
+    <li><strong>Nunca coloque o .env no Git.</strong> Deixe o arquivo no <code>.gitignore</code> e use um <code>.env.example</code> sem valores.</li>
+    <li><strong>Uma chave por ambiente.</strong> Desenvolvimento e produção nunca compartilham a mesma chave.</li>
+    <li><strong>Guarde uma cópia fora do servidor</strong>, num gerenciador de senhas ou cofre de segredos. Perder a chave de criptografia pode significar perder dados.</li>
+    <li><strong>Não use a chave do exemplo da documentação.</strong> Robôs testam essas chaves conhecidas em servidores expostos, principalmente em APIs de WhatsApp.</li>
+    <li><strong>Troque a chave se ela vazou</strong> em print, chamado de suporte ou repositório público, mesmo que tenha sido por pouco tempo.</li>
+  </ul>
+
+  <h2>Outros geradores nesta página</h2>
+  <p>
+    A <a href="/ferramentas/gerador-de-senha/">senha forte</a> gera senhas para pessoas, com letras, números e símbolos. O
+    <a href="/ferramentas/gerador-de-uuid/">UUID</a> gera identificadores v4 e v7 para banco de dados. O
+    <a href="/ferramentas/gerador-hash-bcrypt/">bcrypt</a> transforma uma senha em hash para gravar no banco ou criar um usuário
+    admin direto no SQL, e o <a href="/ferramentas/gerador-htpasswd/">htpasswd</a> cria o login para proteger uma pasta ou um painel no servidor.
+  </p>
+</DevToolLayout>

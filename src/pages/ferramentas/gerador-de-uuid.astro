@@ -1,0 +1,68 @@
+---
+import DevToolLayout from '../../layouts/DevToolLayout.astro';
+
+const faq = [
+  {
+    q: 'O que é UUID?',
+    a: 'UUID (Universally Unique Identifier), também chamado de GUID no mundo Microsoft, é um identificador de 128 bits escrito em 36 caracteres, como 3f2b9c1e-8a4d-4c2b-9f1a-0d6e5b7a8c90. Ele pode ser gerado em qualquer lugar, sem consultar o banco de dados, com chance praticamente nula de repetir.',
+  },
+  {
+    q: 'Qual a diferença entre UUID v4 e v7?',
+    a: 'O v4 é totalmente aleatório. O v7 começa com a data e hora em milissegundos e o resto é aleatório, então os UUIDs gerados depois ficam sempre maiores. Isso deixa o v7 em ordem de criação, o que é muito melhor para chave primária em banco de dados.',
+  },
+  {
+    q: 'UUID pode repetir?',
+    a: 'Em teoria sim, na prática não. Um UUID v4 tem 122 bits aleatórios: seria preciso gerar bilhões por segundo durante décadas para ter uma chance razoável de colisão. O v7 tem 74 bits aleatórios por milissegundo, mais que suficiente para qualquer sistema.',
+  },
+  {
+    q: 'Devo usar UUID ou ID numérico (auto increment) no banco?',
+    a: 'ID numérico é menor e mais rápido, mas revela quantos registros existem e permite adivinhar o próximo, o que é ruim em URLs públicas. UUID resolve isso e pode ser criado no front-end ou em sistemas distribuídos. Se for usar UUID como chave primária, prefira o v7, que mantém o índice em ordem.',
+  },
+  {
+    q: 'O PostgreSQL e o MySQL geram UUID?',
+    a: 'Sim. No PostgreSQL, gen_random_uuid() gera v4 e, a partir da versão 18, uuidv7() gera v7. No MySQL, UUID() gera a versão 1, que expõe o horário e o endereço da máquina; para v4 ou v7 gere na aplicação ou aqui.',
+  },
+];
+---
+
+<DevToolLayout
+  slug="gerador-de-uuid"
+  title="Gerador de UUID v4 e v7 online (GUID), até 500 de uma vez"
+  description="Gere UUID v4 aleatório ou UUID v7 ordenado por data, em minúsculas ou maiúsculas, com ou sem hífens. Até 500 de uma vez, copie ou baixe em .txt. Grátis e no navegador."
+  h1="Gerador de UUID v4 e v7"
+  lead="Escolha a versão e a quantidade. Os UUIDs aparecem na hora para copiar um por um, copiar todos ou baixar em .txt."
+  faq={faq}
+>
+  <h2>Quando usar cada versão</h2>
+  <table>
+    <thead><tr><th>Versão</th><th>Como é gerado</th><th>Use para</th></tr></thead>
+    <tbody>
+      <tr><td><strong>v4</strong></td><td>122 bits aleatórios</td><td>Tokens, nomes de arquivo, IDs que não precisam de ordem, chaves de idempotência</td></tr>
+      <tr><td><strong>v7</strong></td><td>Data e hora em ms + 74 bits aleatórios</td><td>Chave primária de banco de dados, eventos, logs e filas, onde a ordem de criação importa</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Os UUIDs v7 desta página seguem a RFC 9562 e usam um contador interno: mesmo gerando 500 no mesmo milissegundo, a lista sai em
+    ordem crescente. A página mostra a data embutida no primeiro UUID para você conferir.
+  </p>
+
+  <h2>Formatos</h2>
+  <ul>
+    <li><strong>Padrão:</strong> <code>0193b6f2-5c1d-7a3e-9b2f-4e8d1c6a0f57</code>, minúsculas com hífens, como pede a especificação.</li>
+    <li><strong>Maiúsculas:</strong> para sistemas Microsoft e .NET que exibem o GUID assim. A comparação de UUID não diferencia maiúsculas.</li>
+    <li><strong>Sem hífens:</strong> 32 caracteres hexadecimais, útil para nomes de arquivo ou colunas <code>CHAR(32)</code>.</li>
+  </ul>
+
+  <h2>Como gerar UUID no código</h2>
+  <ul>
+    <li><strong>JavaScript:</strong> <code>crypto.randomUUID()</code> gera v4 no navegador e no Node.</li>
+    <li><strong>PHP / Laravel:</strong> <code>Str::uuid()</code> gera v4 e <code>Str::orderedUuid()</code> gera uma versão ordenada.</li>
+    <li><strong>Python:</strong> <code>uuid.uuid4()</code>; a partir do Python 3.14, <code>uuid.uuid7()</code>.</li>
+    <li><strong>PostgreSQL:</strong> <code>gen_random_uuid()</code> e, na versão 18, <code>uuidv7()</code>.</li>
+    <li><strong>Terminal Linux:</strong> <code>cat /proc/sys/kernel/random/uuid</code> ou <code>uuidgen</code>.</li>
+  </ul>
+  <p>
+    Precisa de uma chave secreta e não de um identificador? UUID não foi feito para ser segredo. Use o
+    <a href="/ferramentas/gerador-de-chaves/">gerador de chaves para sistemas</a> ou a aba "Chave aleatória".
+  </p>
+</DevToolLayout>

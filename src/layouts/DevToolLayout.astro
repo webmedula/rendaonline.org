@@ -1,0 +1,114 @@
+---
+// Layout dos geradores para desenvolvedores (chaves, senhas, UUID, bcrypt, htpasswd).
+// Mesma estrutura das calculadoras, com textos e links próprios.
+import BaseLayout from './BaseLayout.astro';
+import GeradorChaves from '../components/GeradorChaves.astro';
+import { SITE_URL, DEV_TOOLS, COMPANY_NAME, whatsappLink, type DevToolSlug } from '../consts';
+
+interface Props {
+  slug: DevToolSlug;
+  title: string;
+  description: string;
+  h1: string;
+  lead: string;
+  faq: { q: string; a: string }[];
+}
+
+const { slug, title, description, h1, lead, faq } = Astro.props;
+const tool = DEV_TOOLS.find((t) => t.slug === slug)!;
+const others = DEV_TOOLS.filter((t) => t.slug !== slug);
+const url = `${SITE_URL}/ferramentas/${slug}/`;
+
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: tool.name,
+    url,
+    description,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Any',
+    inLanguage: 'pt-BR',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Ferramentas', item: `${SITE_URL}/ferramentas/` },
+      { '@type': 'ListItem', position: 3, name: tool.name, item: url },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<BaseLayout title={title} description={description} image={`/social/${slug}/og.jpg`}>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld)} />
+  <div class="tool-head">
+    <nav class="breadcrumb" aria-label="Você está em">
+      <a href="/">Início</a> › <a href="/ferramentas/">Ferramentas</a> › {tool.short}
+    </nav>
+    <h1>{h1}</h1>
+    <p class="lead">{lead}</p>
+    <p class="small muted">🔒 Gerado no seu navegador, nada é enviado nem salvo · grátis, sem cadastro</p>
+  </div>
+
+  <section class="tool-box" aria-label="Gerador">
+    <GeradorChaves aba={tool.aba} preset={tool.preset} />
+  </section>
+
+  <article class="prose">
+    <slot />
+
+    <h2>Perguntas frequentes</h2>
+    {
+      faq.map((f) => (
+        <details>
+          <summary>
+            <strong>{f.q}</strong>
+          </summary>
+          <p>{f.a}</p>
+        </details>
+      ))
+    }
+
+    <p class="notice small">
+      Tudo é gerado pela função crypto.getRandomValues do seu navegador, a mesma fonte de aleatoriedade usada para criptografia.
+      As chaves e senhas não passam pelo nosso servidor, não ficam no endereço da página e somem quando você fecha a aba. Mesmo assim,
+      para chaves de produção muito sensíveis, você pode gerar direto no servidor com o comando de terminal indicado em cada opção.
+    </p>
+
+    <aside class="service-cta tool-cta" aria-label="Serviços">
+      <p class="service-cta__eyebrow">Para quem cria sistemas</p>
+      <p>
+        Precisa subir n8n, Evolution API, Chatwoot ou um sistema sob medida num servidor seu, já com SSL, backup e as chaves no lugar certo?
+        A {COMPANY_NAME}, equipe que mantém o Renda Online, instala e cuida disso para você.
+      </p>
+      <p class="service-cta__actions">
+        <a class="btn" href={whatsappLink(`Olá! Usei o ${tool.name} no Renda Online e quero falar sobre instalação de sistemas.`)} target="_blank" rel="noopener">Falar no WhatsApp</a>
+        <a href="/sistemas-instalados/">Ver sistemas que instalamos</a>
+      </p>
+    </aside>
+
+    <h2>Outros geradores grátis</h2>
+    <ul class="tool-grid">
+      {
+        others.map((t) => (
+          <li class="tool-card">
+            <h3>
+              <a href={`/ferramentas/${t.slug}/`}>{t.name}</a>
+            </h3>
+            <p>{t.summary}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="small">Veja também as <a href="/ferramentas/">calculadoras grátis</a> de salário, rescisão, juros e MEI.</p>
+  </article>
+</BaseLayout>

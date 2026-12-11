@@ -1,0 +1,66 @@
+---
+import DevToolLayout from '../../layouts/DevToolLayout.astro';
+
+const faq = [
+  {
+    q: 'Para que serve a APP_KEY do Laravel?',
+    a: 'É a chave que o Laravel usa para criptografar cookies e sessões, os dados salvos com Crypt::encrypt e os casts encrypted dos models, e para assinar URLs temporárias. Sem ela, o Laravel mostra o erro "No application encryption key has been specified".',
+  },
+  {
+    q: 'Por que a APP_KEY começa com base64:?',
+    a: 'Porque a chave são 32 bytes aleatórios, e muitos desses bytes não são caracteres que dá para escrever num arquivo de texto. O Laravel guarda os bytes em base64 e o prefixo base64: avisa para ele decodificar antes de usar.',
+  },
+  {
+    q: 'Como resolver o erro "No application encryption key has been specified"?',
+    a: 'Gere a chave aqui, cole a linha APP_KEY=base64:... no .env e rode php artisan config:clear. Se o projeto usa cache de configuração em produção, rode também php artisan config:cache depois.',
+  },
+  {
+    q: 'Posso trocar a APP_KEY de um sistema que já está no ar?',
+    a: 'Pode, mas todos os usuários são desconectados e os dados criptografados com a chave antiga deixam de abrir. A partir do Laravel 11, coloque a chave antiga em APP_PREVIOUS_KEYS para o Laravel continuar lendo os dados antigos enquanto usa a nova.',
+  },
+  {
+    q: 'A APP_KEY serve para Lumen e outros frameworks PHP?',
+    a: 'O formato base64: com 32 bytes é o mesmo no Lumen. Para outros frameworks, use a aba Chave aleatória no formato que eles pedem.',
+  },
+];
+---
+
+<DevToolLayout
+  slug="gerador-app-key-laravel"
+  title="Gerador de APP_KEY do Laravel online (base64:32 bytes)"
+  description="Gere a APP_KEY do Laravel sem rodar o artisan: linha APP_KEY=base64:... pronta para o .env, com 32 bytes aleatórios para AES-256-CBC. Resolve o erro No application encryption key."
+  h1="Gerador de APP_KEY do Laravel"
+  lead="A linha APP_KEY=base64:... sai pronta para colar no .env. Útil quando você está configurando o servidor, o Docker ou o painel de deploy e não tem o artisan à mão."
+  faq={faq}
+>
+  <h2>Como usar</h2>
+  <ol>
+    <li>Copie a linha gerada acima.</li>
+    <li>Abra o <code>.env</code> do projeto e substitua a linha <code>APP_KEY=</code> (ou cole no campo de variáveis do Forge, Coolify, EasyPanel, Ploi ou do seu painel).</li>
+    <li>Rode <code>php artisan config:clear</code> para o Laravel ler o valor novo.</li>
+  </ol>
+  <p>
+    O valor é o mesmo tipo de chave que o <code>php artisan key:generate</code> cria: 32 bytes aleatórios para a cifra
+    <code>AES-256-CBC</code>, que é a padrão do Laravel. Se o seu <code>config/app.php</code> usa <code>AES-128-CBC</code>, a chave
+    precisa ter 16 bytes: gere na aba "Chave aleatória", formato base64, tamanho 16, e coloque <code>base64:</code> na frente.
+  </p>
+
+  <h2>Quando é preciso gerar a APP_KEY fora do artisan</h2>
+  <ul>
+    <li>Ao montar a imagem Docker ou o <code>docker-compose.yml</code>, antes de o container existir.</li>
+    <li>Ao preencher variáveis num painel de deploy ou numa pipeline de CI.</li>
+    <li>Quando o servidor de hospedagem compartilhada não dá acesso ao terminal.</li>
+    <li>Para criar o <code>.env</code> de um novo ambiente (homologação, teste) sem copiar a chave da produção.</li>
+  </ul>
+
+  <h2>Erros comuns</h2>
+  <ul>
+    <li><strong>Esquecer o prefixo base64:.</strong> Sem ele, o Laravel tenta usar o texto como chave e acusa tamanho inválido.</li>
+    <li><strong>Usar a mesma chave em produção e desenvolvimento.</strong> Quem tiver o <code>.env</code> local consegue ler cookies e dados da produção.</li>
+    <li><strong>Gerar uma chave nova a cada deploy.</strong> Isso desconecta todo mundo e quebra dados criptografados. A APP_KEY é gerada uma vez e fica.</li>
+  </ul>
+  <p>
+    Também vai precisar de <a href="/ferramentas/gerador-de-chave-jwt/">JWT secret</a> ou de
+    <a href="/ferramentas/gerador-hash-bcrypt/">hash bcrypt</a> para criar o primeiro usuário admin direto no banco? Os dois estão aqui.
+  </p>
+</DevToolLayout>

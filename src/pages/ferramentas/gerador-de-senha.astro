@@ -1,0 +1,74 @@
+---
+import DevToolLayout from '../../layouts/DevToolLayout.astro';
+
+const faq = [
+  {
+    q: 'O que é uma senha forte?',
+    a: 'É uma senha longa e aleatória, que não tem palavras, nomes, datas ou sequências. Com 16 caracteres misturando letras maiúsculas, minúsculas, números e símbolos, ela tem mais de 100 bits de aleatoriedade, o que torna inviável descobrir por tentativa e erro.',
+  },
+  {
+    q: 'Quantos caracteres deve ter uma senha segura?',
+    a: 'Pelo menos 12 para contas comuns e 16 ou mais para e-mail, banco e painéis de administração. O tamanho pesa mais que os símbolos: uma senha de 20 letras e números é mais forte que uma de 10 com todos os símbolos.',
+  },
+  {
+    q: 'É seguro usar um gerador de senha online?',
+    a: 'Este gerador cria as senhas no seu próprio navegador, com crypto.getRandomValues, e não envia nada para servidor. A senha não fica salva e não vai para o endereço da página. Mesmo assim, o ideal é guardar a senha num gerenciador de senhas assim que gerar.',
+  },
+  {
+    q: 'Preciso trocar a senha de tempos em tempos?',
+    a: 'Não, se ela for forte e única. As recomendações atuais de segurança dizem para trocar só quando houver sinal de vazamento. Mais importante é não repetir a mesma senha em sites diferentes e ligar a verificação em duas etapas.',
+  },
+  {
+    q: 'Por que evitar caracteres parecidos?',
+    a: 'Porque O e 0, l e 1, I e | se confundem quando você precisa ler a senha e digitar em outro aparelho, como na TV ou no Wi-Fi de visitas. Tirar esses caracteres reduz um pouco a força, compense com 1 ou 2 caracteres a mais.',
+  },
+];
+---
+
+<DevToolLayout
+  slug="gerador-de-senha"
+  title="Gerador de senha forte e aleatória (grátis e seguro)"
+  description="Gere senhas fortes e aleatórias de 8 a 128 caracteres com letras, números e símbolos. Mostra a força da senha e gera várias de uma vez. Nada é enviado: tudo no seu navegador."
+  h1="Gerador de senha forte"
+  lead="Escolha o tamanho e os tipos de caractere. As senhas aparecem na hora, com a força calculada, e você copia com um toque."
+  faq={faq}
+>
+  <h2>Como criar uma senha forte</h2>
+  <p>
+    Senha forte é senha que ninguém consegue adivinhar e que um computador não descobre testando combinações. Para isso ela precisa
+    ser <strong>longa</strong> e <strong>aleatória</strong>. Nomes de filhos, datas, times e trocas como "S3nh@" são as primeiras
+    coisas que os programas de quebra de senha testam.
+  </p>
+  <p>
+    O gerador sorteia cada caractere de forma independente e garante pelo menos um de cada tipo que você marcou. A força mostrada
+    é a quantidade de bits de aleatoriedade: abaixo de 50 bits a senha é fraca, acima de 72 é forte e acima de 100 é muito forte.
+  </p>
+
+  <h2>Quantas tentativas para quebrar cada senha</h2>
+  <table>
+    <thead><tr><th>Senha</th><th>Força</th><th>Na prática</th></tr></thead>
+    <tbody>
+      <tr><td>8 caracteres, só números</td><td>27 bits</td><td>Quebrada em segundos</td></tr>
+      <tr><td>8 caracteres, letras e números</td><td>47 bits</td><td>Horas a dias num computador comum</td></tr>
+      <tr><td>12 caracteres, todos os tipos</td><td>cerca de 76 bits</td><td>Séculos com equipamento caro</td></tr>
+      <tr><td>16 caracteres, todos os tipos</td><td>cerca de 101 bits</td><td>Inviável</td></tr>
+      <tr><td>20 caracteres, todos os tipos</td><td>cerca de 126 bits</td><td>Inviável, mesmo no futuro próximo</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">Estimativa para ataques de força bruta contra um hash rápido. Sites que guardam a senha com bcrypt ou Argon2 deixam o ataque ainda mais lento.</p>
+
+  <h2>Dicas para não perder o controle das senhas</h2>
+  <ul>
+    <li><strong>Use um gerenciador de senhas</strong> (o do Google, da Apple, Bitwarden ou 1Password). Ele guarda e preenche, e você só decora uma senha principal.</li>
+    <li><strong>Uma senha por site.</strong> Quando um site vaza, os golpistas testam a mesma senha no seu e-mail e no seu banco.</li>
+    <li><strong>Ligue a verificação em duas etapas</strong> no e-mail, WhatsApp, Instagram e banco. É o que salva quando a senha vaza.</li>
+    <li><strong>Gere várias de uma vez</strong> para cadastrar uma equipe ou criar contas de teste, e baixe a lista em .txt.</li>
+  </ul>
+
+  <h2>Senha para sistema não é igual a senha para pessoa</h2>
+  <p>
+    Se você precisa de uma chave para o <code>.env</code>, um token de API ou o secret de um JWT, use o
+    <a href="/ferramentas/gerador-de-chaves/">gerador de chaves para sistemas</a>, que já entrega no formato certo. E se precisa
+    guardar a senha num banco de dados, gere o <a href="/ferramentas/gerador-hash-bcrypt/">hash bcrypt</a> em vez de gravar a senha pura.
+  </p>
+</DevToolLayout>
