@@ -6,7 +6,7 @@
 // - /pinterest.xml     → feed que o Pinterest lê sozinho (publicação automática por RSS)
 // - BlogPost/ToolLayout usam /social/<id>/og.jpg como imagem de compartilhamento
 import { getCollection } from 'astro:content';
-import { CATEGORIES, SITE_URL, TOOLS, type CategorySlug } from '../consts';
+import { CATEGORIES, DEV_TOOLS, SITE_URL, TOOLS, type CategorySlug } from '../consts';
 
 export type SocialTipo = 'artigo' | 'ferramenta' | 'pagina' | 'plataforma';
 
@@ -392,6 +392,25 @@ export async function getSocialItems(): Promise<SocialItem[]> {
 
   for (const p of SO_COMPARTILHAMENTO)
     itens.push({ ...p, tipo: 'pagina', gancho: p.titulo, texto: p.subtitulo, hashtags: [], prioridade: 99, repetir: false, fila: false, data: new Date(p.data + 'T12:00:00Z').toISOString() });
+
+  // Geradores para desenvolvedores: só a imagem de compartilhamento (público diferente do das redes).
+  for (const t of DEV_TOOLS)
+    itens.push({
+      id: t.slug,
+      tipo: 'ferramenta',
+      path: `/ferramentas/${t.slug}/`,
+      selo: 'Grátis · roda no seu navegador',
+      titulo: t.name,
+      subtitulo: t.summary,
+      cta: 'Gere grátis',
+      gancho: t.name,
+      texto: t.summary,
+      hashtags: [],
+      data: '2026-12-11T12:00:00.000Z',
+      prioridade: 99,
+      repetir: false,
+      fila: false,
+    });
 
   for (const i of itens) i.hashtags = [...new Set([...i.hashtags, ...BASE_TAGS])];
   cache = itens;

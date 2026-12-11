@@ -1,0 +1,70 @@
+---
+import DevToolLayout from '../../layouts/DevToolLayout.astro';
+
+const faq = [
+  {
+    q: 'Qual tamanho deve ter o JWT secret?',
+    a: 'No mínimo o tamanho do hash do algoritmo: 256 bits (32 bytes) para HS256, 384 bits para HS384 e 512 bits para HS512. A especificação JWA (RFC 7518) exige isso, e várias bibliotecas recusam secrets menores.',
+  },
+  {
+    q: 'Posso usar uma frase como JWT secret?',
+    a: 'Não é recomendado. Frases e palavras têm pouca aleatoriedade, e um JWT vazado permite testar milhões de secrets por segundo offline até achar o certo. Com o secret descoberto, qualquer pessoa cria tokens válidos de qualquer usuário, inclusive administrador.',
+  },
+  {
+    q: 'O secret precisa estar em base64?',
+    a: 'Depende da biblioteca. A maioria trata o secret como texto e usa os caracteres do jeito que estão, então base64url ou hex funcionam bem. Algumas, como o jjwt no Java, esperam a chave decodificada de base64. Confira na documentação da sua biblioteca se ela decodifica o valor.',
+  },
+  {
+    q: 'O que acontece se eu trocar o JWT_SECRET?',
+    a: 'Todos os tokens emitidos com o secret antigo deixam de ser aceitos e os usuários precisam entrar de novo. Por isso troque em horário de pouco uso, ou aceite os dois secrets por um tempo se a sua biblioteca permitir.',
+  },
+  {
+    q: 'HS256 ou RS256?',
+    a: 'HS256 usa um secret só, compartilhado entre quem cria e quem valida o token. É simples e serve quando a mesma API faz as duas coisas. RS256 usa um par de chaves: só o servidor de login assina, e outros serviços validam com a chave pública. Use RS256 quando vários serviços precisam validar tokens.',
+  },
+];
+---
+
+<DevToolLayout
+  slug="gerador-de-chave-jwt"
+  title="Gerador de JWT secret (HS256, HS384, HS512) online"
+  description="Gere um JWT secret seguro de 256, 384 ou 512 bits em base64url, base64 ou hexadecimal, com a linha JWT_SECRET pronta para o .env. Grátis e gerado no seu navegador."
+  h1="Gerador de chave JWT secret"
+  lead="Escolha o tamanho conforme o algoritmo (HS256, HS384 ou HS512) e o formato. A linha JWT_SECRET sai pronta para colar no .env."
+  faq={faq}
+>
+  <h2>Como escolher o tamanho e o formato</h2>
+  <table>
+    <thead><tr><th>Algoritmo</th><th>Tamanho mínimo</th><th>Em base64url</th><th>Em hex</th></tr></thead>
+    <tbody>
+      <tr><td>HS256</td><td>256 bits (32 bytes)</td><td>43 caracteres</td><td>64 caracteres</td></tr>
+      <tr><td>HS384</td><td>384 bits (48 bytes)</td><td>64 caracteres</td><td>96 caracteres</td></tr>
+      <tr><td>HS512</td><td>512 bits (64 bytes)</td><td>86 caracteres</td><td>128 caracteres</td></tr>
+    </tbody>
+  </table>
+  <p>
+    O padrão do gerador é 512 bits em base64url: serve para qualquer um dos três algoritmos e não tem caracteres como <code>+</code>,
+    <code>/</code> e <code>=</code>, que às vezes atrapalham em arquivos <code>.env</code> e variáveis de ambiente do Docker.
+  </p>
+
+  <h2>Onde colocar o secret</h2>
+  <ul>
+    <li><strong>Node.js (jsonwebtoken, jose):</strong> <code>JWT_SECRET</code> no <code>.env</code>, lido com <code>process.env.JWT_SECRET</code>.</li>
+    <li><strong>Laravel (tymon/jwt-auth):</strong> o pacote usa <code>JWT_SECRET</code> no <code>.env</code>; o comando <code>php artisan jwt:secret</code> faz o mesmo que este gerador.</li>
+    <li><strong>NestJS:</strong> passe o valor para <code>JwtModule.register({'{'} secret {'}'})</code> via <code>ConfigService</code>.</li>
+    <li><strong>Supabase, Hasura e PostgREST:</strong> usam o secret para validar tokens; o valor precisa ter pelo menos 32 caracteres.</li>
+    <li><strong>n8n:</strong> o nó JWT e as credenciais do tipo JWT aceitam o secret direto.</li>
+  </ul>
+
+  <h2>Cuidados com JWT</h2>
+  <ul>
+    <li><strong>Nunca coloque o secret no front-end.</strong> Quem tem o secret cria tokens de qualquer usuário.</li>
+    <li><strong>Defina expiração curta</strong> (15 minutos a 1 hora) e use refresh token para renovar.</li>
+    <li><strong>Fixe o algoritmo na validação</strong> para evitar o ataque em que o token chega com <code>alg: none</code>.</li>
+    <li><strong>JWT não é criptografado:</strong> o conteúdo pode ser lido por qualquer um. Não coloque senha, CPF ou dados sensíveis no payload.</li>
+  </ul>
+  <p>
+    Precisa de outras chaves para o mesmo projeto? O <a href="/ferramentas/gerador-de-chaves/">gerador de chaves para sistemas</a>
+    tem APP_KEY do Laravel, AUTH_SECRET do Next.js, SECRET_KEY do Django e token de API.
+  </p>
+</DevToolLayout>

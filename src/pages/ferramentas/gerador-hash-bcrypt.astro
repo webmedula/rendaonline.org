@@ -1,0 +1,62 @@
+---
+import DevToolLayout from '../../layouts/DevToolLayout.astro';
+
+const faq = [
+  {
+    q: 'O que é bcrypt?',
+    a: 'É um algoritmo feito para guardar senhas. Em vez de gravar a senha no banco, o sistema grava o hash bcrypt dela. Na hora do login, ele calcula o hash da senha digitada e compara. Mesmo que o banco vaze, descobrir as senhas a partir dos hashes é lento e caro.',
+  },
+  {
+    q: 'Por que o hash sai diferente cada vez que eu gero?',
+    a: 'Porque o bcrypt sorteia um salt novo a cada vez e grava esse salt dentro do próprio hash (os 22 caracteres depois do custo). Todos os hashes gerados para a mesma senha são válidos, e é isso que impede que duas pessoas com a mesma senha tenham o mesmo hash.',
+  },
+  {
+    q: 'Qual custo usar?',
+    a: 'Escolha o maior custo que deixe o login em torno de 100 a 300 milissegundos no seu servidor. O PHP usa 10 por padrão e o Laravel usa 12. Cada ponto a mais dobra o tempo: custo 13 leva o dobro do 12.',
+  },
+  {
+    q: 'Qual a diferença entre $2y$, $2b$ e $2a$?',
+    a: 'São o mesmo algoritmo. O $2a$ é a versão antiga, que tinha um erro raro com caracteres especiais. O PHP corrigiu e passou a usar $2y$; o OpenBSD corrigiu e passou a usar $2b$. As bibliotecas atuais aceitam os três, mas cada linguagem gera um por padrão: PHP gera $2y$, Node, Python e Go geram $2b$.',
+  },
+  {
+    q: 'Dá para descobrir a senha a partir do hash bcrypt?',
+    a: 'Não há como reverter o hash. O único caminho é testar senhas uma por uma, e o bcrypt foi feito para que cada tentativa seja lenta. Senhas fracas e comuns ainda caem rápido nesse teste, por isso o hash não substitui uma senha forte.',
+  },
+];
+---
+
+<DevToolLayout
+  slug="gerador-hash-bcrypt"
+  title="Gerador de hash bcrypt online e verificador de senha"
+  description="Gere o hash bcrypt de uma senha com custo de 8 a 14, no formato $2y$ (PHP, Laravel) ou $2b$ (Node, Python), e verifique se uma senha bate com um hash. Tudo no seu navegador."
+  h1="Gerador e verificador de hash bcrypt"
+  lead="Digite a senha, escolha o custo e gere o hash para gravar no banco de dados. Abaixo, confira se uma senha corresponde a um hash que você já tem."
+  faq={faq}
+>
+  <h2>Para que serve gerar um hash bcrypt manualmente</h2>
+  <ul>
+    <li><strong>Criar o primeiro administrador</strong> direto no banco, com um <code>INSERT</code> ou <code>UPDATE</code>, quando o sistema não tem tela de cadastro.</li>
+    <li><strong>Recuperar o acesso</strong> a um painel quando o e-mail de recuperação não funciona: gere o hash de uma senha nova e atualize a coluna <code>password</code>.</li>
+    <li><strong>Popular dados de teste</strong> e seeders com senhas conhecidas.</li>
+    <li><strong>Conferir se um hash está certo</strong> quando o login falha e você suspeita da senha gravada.</li>
+  </ul>
+
+  <h2>Exemplo: trocar a senha de um usuário no banco</h2>
+  <p>Gere o hash acima e use no SQL (troque a tabela e o e-mail pelos do seu sistema):</p>
+  <pre><code>UPDATE users SET password = '$2y$12$...hash gerado...' WHERE email = 'admin@seusite.com.br';</code></pre>
+  <p>
+    Funciona com Laravel, Chatwoot, sistemas em PHP com <code>password_hash</code>, sistemas em Node com <code>bcrypt</code> ou
+    <code>bcryptjs</code> e a maioria dos sistemas cuja coluna de senha guarda valores começando com <code>$2</code>.
+    Se a coluna atual guarda hashes que começam com <code>$argon2</code> ou <code>pbkdf2</code>, o sistema usa outro algoritmo e o bcrypt não vai funcionar.
+  </p>
+
+  <h2>Como ler um hash bcrypt</h2>
+  <p>
+    Em <code>$2y$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW</code>: <code>$2y$</code> é a versão, <code>12</code>
+    é o custo, os 22 caracteres seguintes são o salt e os últimos 31 são o hash. Sempre 60 caracteres no total.
+  </p>
+  <p class="small muted">
+    A senha nunca sai do seu aparelho: o cálculo usa a biblioteca bcryptjs, carregada na página e executada no navegador.
+    O bcrypt considera só os primeiros 72 bytes da senha; o gerador avisa se a sua passar disso.
+  </p>
+</DevToolLayout>

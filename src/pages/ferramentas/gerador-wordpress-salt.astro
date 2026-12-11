@@ -1,0 +1,62 @@
+---
+import DevToolLayout from '../../layouts/DevToolLayout.astro';
+
+const faq = [
+  {
+    q: 'Para que servem as chaves e salts do WordPress?',
+    a: 'Elas assinam os cookies de login e os nonces dos formulários. Com chaves fortes e secretas, ninguém consegue forjar um cookie de administrador mesmo sabendo seu usuário. São 8 valores: 4 chaves (AUTH_KEY, SECURE_AUTH_KEY, LOGGED_IN_KEY, NONCE_KEY) e 4 salts.',
+  },
+  {
+    q: 'O que acontece quando eu troco as chaves?',
+    a: 'Todo mundo que estava logado é desconectado, inclusive você, e precisa entrar de novo. Nenhum conteúdo, senha ou configuração é perdido. Por isso trocar as chaves é um dos primeiros passos depois de uma invasão ou de demitir alguém que tinha acesso ao painel.',
+  },
+  {
+    q: 'Onde ficam as chaves no wp-config.php?',
+    a: 'Procure pelas linhas que começam com define( \'AUTH_KEY\' até define( \'NONCE_SALT\'. Normalmente ficam logo depois das configurações do banco de dados. Substitua as 8 linhas pelas geradas aqui e salve o arquivo.',
+  },
+  {
+    q: 'Este gerador é igual ao da API do WordPress.org?',
+    a: 'Gera o mesmo formato: 8 linhas define com 64 caracteres aleatórios cada. A diferença é que aqui a geração acontece no seu navegador, sem baixar nada de servidor, e os caracteres escolhidos não incluem aspas nem barra invertida, então a linha funciona colada direto no PHP.',
+  },
+  {
+    q: 'Preciso trocar as chaves de tempos em tempos?',
+    a: 'Não é obrigatório. Troque quando houver suspeita de invasão, quando alguém que tinha acesso ao servidor sair da equipe ou ao migrar o site para um servidor novo. Alguns plugins de segurança fazem a troca automática a cada período.',
+  },
+];
+---
+
+<DevToolLayout
+  slug="gerador-wordpress-salt"
+  title="Gerador de chaves e salts do WordPress (wp-config.php)"
+  description="Gere as 8 chaves de segurança do WordPress (AUTH_KEY, SECURE_AUTH_KEY, LOGGED_IN_KEY, NONCE_KEY e salts) prontas para colar no wp-config.php. Grátis e gerado no seu navegador."
+  h1="Gerador de chaves e salts do WordPress"
+  lead="As 8 linhas define saem prontas para substituir no wp-config.php. Gere de novo quando quiser desconectar todo mundo do painel."
+  faq={faq}
+>
+  <h2>Como trocar as chaves do WordPress</h2>
+  <ol>
+    <li>Copie o bloco gerado acima.</li>
+    <li>Abra o <code>wp-config.php</code> na raiz do site, pelo gerenciador de arquivos da hospedagem, FTP ou SSH.</li>
+    <li>Substitua as 8 linhas que vão de <code>AUTH_KEY</code> até <code>NONCE_SALT</code> pelo bloco novo.</li>
+    <li>Salve o arquivo. Você vai ser desconectado: entre de novo com seu usuário e senha.</li>
+  </ol>
+  <p>
+    No CyberPanel, cPanel ou hPanel o caminho costuma ser <code>public_html/wp-config.php</code>. Com WP-CLI, o comando
+    <code>wp config shuffle-salts</code> faz a troca direto no servidor.
+  </p>
+
+  <h2>Quando trocar</h2>
+  <ul>
+    <li><strong>Depois de uma invasão</strong> ou de encontrar um usuário administrador que você não criou.</li>
+    <li><strong>Quando alguém sai da equipe</strong> e tinha acesso ao painel, ao FTP ou ao servidor.</li>
+    <li><strong>Ao instalar um site novo</strong> a partir de um modelo ou backup de outro site, para não carregar as mesmas chaves.</li>
+    <li><strong>Se o wp-config.php vazou</strong> em backup público, repositório ou print.</li>
+  </ul>
+
+  <h2>Mais segurança para o WordPress</h2>
+  <ul>
+    <li>Proteja o <code>/wp-admin</code> com uma senha extra no servidor usando o <a href="/ferramentas/gerador-htpasswd/">gerador de htpasswd</a>.</li>
+    <li>Use <a href="/ferramentas/gerador-de-senha/">senhas fortes</a> e únicas para todos os administradores.</li>
+    <li>Mantenha WordPress, tema e plugins atualizados e apague os plugins que não usa.</li>
+  </ul>
+</DevToolLayout>

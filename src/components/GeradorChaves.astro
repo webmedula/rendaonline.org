@@ -1,0 +1,449 @@
+---
+// Gerador de chaves, senhas, UUIDs, bcrypt e htpasswd. Tudo no navegador (src/lib/chaves.ts).
+// Nada vai para a URL nem para o servidor: por isso não usa o bind() das calculadoras.
+import { PRESETS } from '../lib/chaves';
+
+interface Props {
+  aba: string;
+  preset?: string;
+}
+const { aba, preset = '' } = Astro.props;
+const ABAS = [
+  ['sistemas', 'Sistemas (.env)'],
+  ['chave', 'Chave aleatória'],
+  ['senha', 'Senha forte'],
+  ['uuid', 'UUID'],
+  ['bcrypt', 'bcrypt'],
+  ['htpasswd', 'htpasswd'],
+];
+---
+
+<div id="gk" data-aba={aba} data-preset={preset}>
+  <div class="gk-tabs" role="tablist" aria-label="Tipo de chave">
+    {ABAS.map(([id, nome]) => <button type="button" role="tab" id={`gk-t-${id}`} data-aba={id} aria-controls={`gk-p-${id}`} aria-selected={id === aba ? 'true' : 'false'}>{nome}</button>)}
+  </div>
+
+  <div id="gk-p-sistemas" role="tabpanel" aria-labelledby="gk-t-sistemas" hidden={aba !== 'sistemas'}>
+    <form class="calc-form" novalidate data-gen="sistemas">
+      <label class="full">Para qual sistema?
+        <select name="preset">
+          {PRESETS.map((p) => <option value={p.id} selected={p.id === (preset || 'laravel')}>{p.nome}</option>)}
+        </select>
+      </label>
+      <label data-so="jwt">Tamanho
+        <select name="bits">
+          <option value="256">256 bits (HS256)</option>
+          <option value="384">384 bits (HS384)</option>
+          <option value="512" selected>512 bits (HS512)</option>
+        </select>
+      </label>
+      <label data-so="jwt">Formato
+        <select name="formato">
+          <option value="base64url" selected>base64url</option>
+          <option value="base64">base64</option>
+          <option value="hex">hexadecimal</option>
+        </select>
+      </label>
+    </form>
+    <div class="gk-out" data-out="sistemas" aria-live="polite"></div>
+  </div>
+
+  <div id="gk-p-chave" role="tabpanel" aria-labelledby="gk-t-chave" hidden={aba !== 'chave'}>
+    <form class="calc-form" novalidate data-gen="chave">
+      <label>Formato
+        <select name="formato">
+          <option value="hex">Hexadecimal (0-9 a-f)</option>
+          <option value="base64">Base64</option>
+          <option value="base64url" selected>Base64url (seguro em URL)</option>
+          <option value="base62">Letras e números (A-Z a-z 0-9)</option>
+          <option value="minusculas">Minúsculas e números</option>
+          <option value="numeros">Só números</option>
+          <option value="custom">Caracteres que eu escolher</option>
+        </select>
+      </label>
+      <label><span>Tamanho <span class="hint" data-unidade>em bytes</span></span>
+        <input name="tamanho" type="number" inputmode="numeric" min="4" max="1024" value="32" />
+      </label>
+      <label class="full" data-so="custom">Caracteres permitidos
+        <input name="custom" type="text" value="ABCDEFGHJKMNPQRSTUVWXYZ23456789" spellcheck="false" autocomplete="off" />
+      </label>
+      <label>Quantidade
+        <input name="qtd" type="number" inputmode="numeric" min="1" max="500" value="5" />
+      </label>
+    </form>
+    <div class="gk-out" data-out="chave" aria-live="polite"></div>
+  </div>
+
+  <div id="gk-p-senha" role="tabpanel" aria-labelledby="gk-t-senha" hidden={aba !== 'senha'}>
+    <form class="calc-form" novalidate data-gen="senha">
+      <label>Tamanho da senha
+        <input name="tamanho" type="number" inputmode="numeric" min="8" max="128" value="20" />
+      </label>
+      <label>Quantidade
+        <input name="qtd" type="number" inputmode="numeric" min="1" max="500" value="5" />
+      </label>
+      <label class="check"><input type="checkbox" name="minusculas" checked /> Minúsculas (a-z)</label>
+      <label class="check"><input type="checkbox" name="maiusculas" checked /> Maiúsculas (A-Z)</label>
+      <label class="check"><input type="checkbox" name="numeros" checked /> Números (0-9)</label>
+      <label class="check"><input type="checkbox" name="simbolos" checked /> Símbolos (!@#$%...)</label>
+      <label class="check full"><input type="checkbox" name="semAmbiguos" checked /> Evitar caracteres parecidos (O e 0, l e 1, I e |)</label>
+    </form>
+    <div class="gk-out" data-out="senha" aria-live="polite"></div>
+  </div>
+
+  <div id="gk-p-uuid" role="tabpanel" aria-labelledby="gk-t-uuid" hidden={aba !== 'uuid'}>
+    <form class="calc-form" novalidate data-gen="uuid">
+      <label>Versão
+        <select name="versao">
+          <option value="4" selected>v4 (aleatório)</option>
+          <option value="7">v7 (ordenado por data)</option>
+        </select>
+      </label>
+      <label>Quantidade
+        <input name="qtd" type="number" inputmode="numeric" min="1" max="500" value="5" />
+      </label>
+      <label class="check"><input type="checkbox" name="maiusculas" /> Letras maiúsculas</label>
+      <label class="check"><input type="checkbox" name="semHifen" /> Sem hífens</label>
+    </form>
+    <div class="gk-out" data-out="uuid" aria-live="polite"></div>
+  </div>
+
+  <div id="gk-p-bcrypt" role="tabpanel" aria-labelledby="gk-t-bcrypt" hidden={aba !== 'bcrypt'}>
+    <form class="calc-form" novalidate data-acao="bcrypt">
+      <label class="full">Senha
+        <input name="senha" type="password" autocomplete="off" spellcheck="false" maxlength="200" />
+      </label>
+      <label>Custo (rounds)
+        <select name="custo">
+          {[8, 9, 10, 11, 12, 13, 14].map((c) => <option value={c} selected={c === 12}>{c}{c === 10 ? ' (padrão do PHP)' : c === 12 ? ' (padrão do Laravel)' : ''}</option>)}
+        </select>
+      </label>
+      <label>Prefixo
+        <select name="prefixo">
+          <option value="$2y$">$2y$ (PHP, Laravel, htpasswd)</option>
+          <option value="$2b$">$2b$ (Node, Python, Go)</option>
+        </select>
+      </label>
+      <label class="check full"><input type="checkbox" data-mostrar /> Mostrar senha</label>
+      <button class="btn full" type="submit">Gerar hash bcrypt</button>
+    </form>
+    <div class="gk-out" data-out="bcrypt" aria-live="polite"></div>
+
+    <h3 class="gk-sub">Verificar senha e hash</h3>
+    <form class="calc-form" novalidate data-acao="verificar">
+      <label>Senha
+        <input name="senha" type="password" autocomplete="off" spellcheck="false" maxlength="200" />
+      </label>
+      <label>Hash bcrypt
+        <input name="hash" type="text" autocomplete="off" spellcheck="false" placeholder="$2y$12$..." />
+      </label>
+      <button class="btn full" type="submit">Verificar</button>
+    </form>
+    <div class="gk-out" data-out="verificar" aria-live="polite"></div>
+  </div>
+
+  <div id="gk-p-htpasswd" role="tabpanel" aria-labelledby="gk-t-htpasswd" hidden={aba !== 'htpasswd'}>
+    <form class="calc-form" novalidate data-acao="htpasswd">
+      <label>Usuário
+        <input name="usuario" type="text" autocomplete="off" spellcheck="false" maxlength="100" value="admin" />
+      </label>
+      <label>Senha
+        <input name="senha" type="password" autocomplete="off" spellcheck="false" maxlength="200" />
+      </label>
+      <label class="full">Criptografia
+        <select name="algo">
+          <option value="bcrypt">bcrypt (recomendado: Apache 2.4, Nginx e Traefik atuais)</option>
+          <option value="apr1">APR1-MD5 (só para servidores antigos)</option>
+        </select>
+      </label>
+      <label class="check full"><input type="checkbox" data-mostrar /> Mostrar senha</label>
+      <button class="btn full" type="submit">Gerar linha do htpasswd</button>
+    </form>
+    <div class="gk-out" data-out="htpasswd" aria-live="polite"></div>
+  </div>
+</div>
+
+<style is:global>
+  .gk-tabs { display: flex; gap: 0.25rem; margin-bottom: 1.1rem; border-bottom: 2px solid var(--border); overflow-x: auto; scrollbar-width: thin; }
+  .gk-tabs button { font: inherit; font-weight: 700; font-size: 0.92rem; padding: 0.6em 0.8em; border: 0; background: none; color: var(--text-muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; min-height: 2.75rem; white-space: nowrap; }
+  .gk-tabs button[aria-selected='true'] { color: var(--accent); border-bottom-color: var(--accent); }
+  @media (max-width: 640px) {
+    .gk-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; border-bottom: 0; overflow: visible; }
+    .gk-tabs button { border: 1px solid var(--border); border-radius: 8px; margin: 0; background: var(--bg); font-size: 0.85rem; padding: 0.5em 0.3em; white-space: normal; line-height: 1.2; }
+    .gk-tabs button[aria-selected='true'] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  }
+  .gk-list code.multi { white-space: pre; overflow-x: auto; font-size: 0.82rem; }
+  .gk-tabs button:focus-visible, .gk-copy:focus-visible, .gk-acoes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .gk-out { margin-top: 1.1rem; }
+  .gk-out:empty { display: none; }
+  .gk-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+  .gk-list li { display: flex; align-items: flex-start; gap: 0.5rem; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.5rem 0.5rem 0.75rem; }
+  .gk-list code { flex: 1; min-width: 0; font-family: var(--mono); font-size: 0.9rem; background: none; padding: 0; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.5; padding-top: 0.35rem; }
+  .gk-copy { font: inherit; font-size: 0.85rem; font-weight: 600; border: 1px solid var(--border); background: var(--bg-soft); color: var(--text); border-radius: 6px; padding: 0.35rem 0.7rem; cursor: pointer; min-height: 2.25rem; flex-shrink: 0; }
+  .gk-copy:hover { border-color: var(--accent); color: var(--accent); }
+  .gk-copy.ok { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .gk-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+  .gk-acoes button { font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer; border-radius: 8px; padding: 0.5rem 0.9rem; min-height: 2.5rem; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  .gk-acoes button.btn { border: 0; background: var(--accent); color: var(--on-accent); }
+  .gk-info { font-size: 0.88rem; color: var(--text-muted); margin: 0.8rem 0 0; }
+  .gk-info code { font-size: 0.85rem; overflow-wrap: anywhere; }
+  .gk-forca { display: inline-block; font-size: 0.8rem; font-weight: 700; border-radius: 99px; padding: 0.1rem 0.6rem; margin-left: 0.3rem; background: var(--bg); border: 1px solid currentColor; }
+  .gk-forca.fraca { color: #b42318; }
+  .gk-forca.media { color: #b54708; }
+  .gk-forca.forte, .gk-forca.muito-forte { color: var(--accent); }
+  .gk-sub { margin: 1.75rem 0 0.75rem; font-size: 1.05rem; }
+  .gk-ok { color: var(--accent); font-weight: 700; margin: 0; }
+  .gk-nao { color: #b42318; font-weight: 700; margin: 0; }
+  @media (prefers-color-scheme: dark) { .gk-forca.fraca, .gk-nao { color: #ff8a80; } .gk-forca.media { color: #fdb022; } }
+</style>
+
+<script>
+  import { chave, senha, forca, uuidv4, uuidv7, dataUuidv7, PRESETS, apr1, FORMATOS_BYTES, type FormatoChave } from '../lib/chaves';
+
+  const root = document.getElementById('gk')!;
+  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role=tab]'));
+  const forms: Record<string, HTMLFormElement> = Object.fromEntries(Array.from(root.querySelectorAll<HTMLFormElement>('form')).map((f) => [f.dataset.gen ?? f.dataset.acao, f]));
+  const outs: Record<string, HTMLElement> = Object.fromEntries(Array.from(root.querySelectorAll<HTMLElement>('[data-out]')).map((o) => [o.dataset.out, o]));
+  const val = (f: HTMLFormElement, n: string) => (f.elements.namedItem(n) as HTMLInputElement).value;
+  const chk = (f: HTMLFormElement, n: string) => (f.elements.namedItem(n) as HTMLInputElement).checked;
+  const int = (f: HTMLFormElement, n: string, min: number, max: number, def: number) => {
+    const v = parseInt(val(f, n), 10);
+    return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
+  };
+  const evento = (acao: string) => {
+    const w = window as unknown as { gtag?: (...a: unknown[]) => void };
+    if (typeof w.gtag === 'function') w.gtag('event', 'gerador_chaves', { acao });
+  };
+
+  function h<T extends HTMLElement = HTMLElement>(tag: string, props: Record<string, unknown> = {}, ...kids: (Node | string)[]): T {
+    const e = Object.assign(document.createElement(tag), props) as T;
+    e.append(...kids);
+    return e;
+  }
+
+  async function copiar(texto: string, btn: HTMLButtonElement) {
+    try {
+      await navigator.clipboard.writeText(texto);
+    } catch {
+      const t = h<HTMLTextAreaElement>('textarea', { value: texto });
+      document.body.append(t);
+      t.select();
+      document.execCommand('copy');
+      t.remove();
+    }
+    const antes = btn.textContent;
+    btn.textContent = 'Copiado!';
+    btn.classList.add('ok');
+    setTimeout(() => {
+      btn.textContent = antes;
+      btn.classList.remove('ok');
+    }, 1500);
+    evento('copiar');
+  }
+
+  /** Mostra a lista de valores com botão de copiar em cada um e ações gerais. */
+  function mostrar(aba: string, valores: string[], extra: (Node | string)[] = [], refazer?: () => void) {
+    const out = outs[aba];
+    const lista = h('ol', { className: 'gk-list' });
+    for (const v of valores) {
+      const b = h<HTMLButtonElement>('button', { type: 'button', className: 'gk-copy', textContent: 'Copiar' });
+      b.setAttribute('aria-label', 'Copiar este valor');
+      b.addEventListener('click', () => copiar(v, b));
+      lista.append(h('li', {}, h('code', { textContent: v, className: v.includes('\n') ? 'multi' : '' }), b));
+    }
+    const acoes = h('div', { className: 'gk-acoes' });
+    if (refazer) {
+      const g = h('button', { type: 'button', className: 'btn', textContent: valores.length > 1 ? '↻ Gerar novas' : '↻ Gerar outra' });
+      g.addEventListener('click', () => { refazer(); evento('gerar_' + aba); });
+      acoes.append(g);
+    }
+    if (valores.length > 1) {
+      const t = h<HTMLButtonElement>('button', { type: 'button', textContent: 'Copiar todas' });
+      t.addEventListener('click', () => copiar(valores.join('\n'), t));
+      const d = h('button', { type: 'button', textContent: 'Baixar .txt' });
+      d.addEventListener('click', () => {
+        const a = h<HTMLAnchorElement>('a', { href: URL.createObjectURL(new Blob([valores.join('\n') + '\n'], { type: 'text/plain' })), download: `${aba}-rendaonline.txt` });
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+      acoes.append(t, d);
+    }
+    out.replaceChildren(lista, acoes, ...extra);
+  }
+
+  function erro(aba: string, msg: string) {
+    outs[aba].replaceChildren(h('p', { className: 'calc-error', textContent: msg }));
+  }
+
+  const info = (...kids: (Node | string)[]) => h('p', { className: 'gk-info' }, ...kids);
+  const code = (t: string) => h('code', { textContent: t });
+
+  // ----- Geradores automáticos (geram ao abrir e a cada mudança) -----
+  const GERAR: Record<string, () => void> = {
+    sistemas() {
+      const f = forms.sistemas;
+      const p = PRESETS.find((x) => x.id === val(f, 'preset')) ?? PRESETS[0];
+      f.querySelectorAll<HTMLElement>('[data-so=jwt]').forEach((e: HTMLElement) => (e.hidden = !p.jwt));
+      const v = p.gerar({ bits: +val(f, 'bits'), formato: val(f, 'formato') as 'hex' | 'base64' | 'base64url' });
+      mostrar('sistemas', [v], [
+        info(h('strong', { textContent: 'Onde usar: ' }), p.onde + '. ', p.nota),
+        info(h('strong', { textContent: 'No terminal: ' }), code(p.cmd)),
+      ], GERAR.sistemas);
+    },
+    chave() {
+      const f = forms.chave;
+      const fmt = val(f, 'formato') as FormatoChave;
+      const emBytes = FORMATOS_BYTES.includes(fmt);
+      root.querySelector('[data-unidade]')!.textContent = emBytes ? 'em bytes' : 'em caracteres';
+      (f.querySelector('[data-so=custom]') as HTMLElement).hidden = fmt !== 'custom';
+      const tam = int(f, 'tamanho', 4, 1024, 32), qtd = int(f, 'qtd', 1, 500, 5);
+      try {
+        const r = Array.from({ length: qtd }, () => chave(fmt, tam, val(f, 'custom')));
+        mostrar('chave', r.map((x) => x.valor), [info(`Cada chave tem ${r[0].bits} bits de aleatoriedade${emBytes ? ` (${tam} bytes, ${r[0].valor.length} caracteres)` : ''}. Para segredos de sistema, use 256 bits ou mais.`)], GERAR.chave);
+      } catch (e) {
+        erro('chave', (e as Error).message);
+      }
+    },
+    senha() {
+      const f = forms.senha;
+      const o = {
+        tamanho: int(f, 'tamanho', 8, 128, 20),
+        minusculas: chk(f, 'minusculas'),
+        maiusculas: chk(f, 'maiusculas'),
+        numeros: chk(f, 'numeros'),
+        simbolos: chk(f, 'simbolos'),
+        semAmbiguos: chk(f, 'semAmbiguos'),
+      };
+      try {
+        const r = Array.from({ length: int(f, 'qtd', 1, 500, 5) }, () => senha(o));
+        const fz = forca(r[0].bits);
+        mostrar('senha', r.map((x) => x.valor), [
+          info('Força: ', h('span', { className: `gk-forca ${fz.cls}`, textContent: fz.nivel }), ` (${r[0].bits} bits). `, fz.cls === 'fraca' || fz.cls === 'media' ? 'Aumente o tamanho ou marque mais tipos de caractere.' : 'Use uma senha diferente em cada site e guarde num gerenciador de senhas.'),
+        ], GERAR.senha);
+      } catch (e) {
+        erro('senha', (e as Error).message);
+      }
+    },
+    uuid() {
+      const f = forms.uuid;
+      const v7 = val(f, 'versao') === '7';
+      let r = Array.from({ length: int(f, 'qtd', 1, 500, 5) }, () => (v7 ? uuidv7() : uuidv4()));
+      const extra = v7 ? [info(`O UUID v7 guarda a data e hora em que foi criado (o primeiro desta lista: ${dataUuidv7(r[0]).toLocaleString('pt-BR')}). Por isso fica em ordem e deixa o índice do banco de dados mais rápido.`)] : [info('UUID v4: 122 bits aleatórios. A chance de dois iguais é tão pequena que, na prática, não acontece.')];
+      if (chk(f, 'semHifen')) r = r.map((x) => x.replace(/-/g, ''));
+      if (chk(f, 'maiusculas')) r = r.map((x) => x.toUpperCase());
+      mostrar('uuid', r, extra, GERAR.uuid);
+    },
+  };
+
+  for (const [aba, gerar] of Object.entries(GERAR)) {
+    forms[aba].addEventListener('input', gerar);
+    forms[aba].addEventListener('change', gerar);
+    forms[aba].addEventListener('submit', (e: Event) => e.preventDefault());
+  }
+
+  // ----- Ações sob demanda (precisam da senha digitada) -----
+  let bcryptLib: Promise<typeof import('bcryptjs')> | undefined;
+  const bcrypt = () => (bcryptLib ??= import('bcryptjs'));
+
+  root.querySelectorAll<HTMLInputElement>('[data-mostrar]').forEach((c) =>
+    c.addEventListener('change', () => {
+      const s = c.form!.elements.namedItem('senha') as HTMLInputElement;
+      s.type = c.checked ? 'text' : 'password';
+    })
+  );
+
+  async function bcryptHash(pw: string, custo: number, prefixo: string) {
+    const lib = (await bcrypt()).default;
+    const hash = await lib.hash(pw, custo);
+    return prefixo + hash.slice(4);
+  }
+
+  function ocupado(form: HTMLFormElement, sim: boolean) {
+    const b = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    b.disabled = sim;
+    if (sim) b.dataset.txt = b.textContent!;
+    b.textContent = sim ? 'Calculando...' : b.dataset.txt!;
+  }
+
+  const bytesUtf8 = (s: string) => new TextEncoder().encode(s).length;
+
+  forms.bcrypt.addEventListener('submit', async (e: Event) => {
+    e.preventDefault();
+    const f = forms.bcrypt;
+    const pw = val(f, 'senha');
+    if (!pw) return erro('bcrypt', 'Digite a senha que vai virar hash.');
+    ocupado(f, true);
+    try {
+      const custo = +val(f, 'custo');
+      const t0 = performance.now();
+      const hash = await bcryptHash(pw, custo, val(f, 'prefixo'));
+      const ms = Math.round(performance.now() - t0);
+      mostrar('bcrypt', [hash], [
+        info(`Custo ${custo}: levou ${ms.toLocaleString('pt-BR')} ms neste aparelho. Cada vez que você gera, o salt muda e o hash sai diferente, e todos continuam valendo para a mesma senha.`),
+        ...(bytesUtf8(pw) > 72 ? [info('⚠️ O bcrypt só usa os primeiros 72 bytes da senha. O que passar disso é ignorado.')] : []),
+      ]);
+      evento('bcrypt');
+    } finally {
+      ocupado(f, false);
+    }
+  });
+
+  forms.verificar.addEventListener('submit', async (e: Event) => {
+    e.preventDefault();
+    const f = forms.verificar;
+    const pw = val(f, 'senha');
+    const hash = val(f, 'hash').trim();
+    if (!pw || !hash) return erro('verificar', 'Preencha a senha e o hash.');
+    if (!/^\$2[abxy]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(hash)) return erro('verificar', 'Isso não parece um hash bcrypt. Ele começa com $2y$, $2b$ ou $2a$ e tem 60 caracteres.');
+    ocupado(f, true);
+    try {
+      const lib = (await bcrypt()).default;
+      const ok = await lib.compare(pw, '$2b$' + hash.slice(4));
+      outs.verificar.replaceChildren(ok ? h('p', { className: 'gk-ok', textContent: '✓ A senha confere com o hash.' }) : h('p', { className: 'gk-nao', textContent: '✗ A senha não confere com este hash.' }));
+      evento('bcrypt_verificar');
+    } finally {
+      ocupado(f, false);
+    }
+  });
+
+  forms.htpasswd.addEventListener('submit', async (e: Event) => {
+    e.preventDefault();
+    const f = forms.htpasswd;
+    const user = val(f, 'usuario').trim();
+    const pw = val(f, 'senha');
+    if (!user || /[:\s]/.test(user)) return erro('htpasswd', 'Digite um usuário sem espaços e sem dois-pontos.');
+    if (!pw) return erro('htpasswd', 'Digite a senha.');
+    ocupado(f, true);
+    try {
+      const bc = val(f, 'algo') === 'bcrypt';
+      const hash = bc ? await bcryptHash(pw, 10, '$2y$') : apr1(pw);
+      mostrar('htpasswd', [`${user}:${hash}`], [
+        info('Cole a linha no arquivo .htpasswd (uma linha por usuário). Com várias linhas, cada pessoa tem o próprio login.'),
+        info(h('strong', { textContent: 'No terminal: ' }), code(bc ? `htpasswd -nbB ${user} 'sua-senha'` : `openssl passwd -apr1 'sua-senha'`)),
+      ]);
+      evento('htpasswd');
+    } finally {
+      ocupado(f, false);
+    }
+  });
+
+  // ----- Abas -----
+  function abrir(aba: string, foco = false) {
+    for (const t of tabs) {
+      const sel = t.dataset.aba === aba;
+      t.setAttribute('aria-selected', String(sel));
+      t.tabIndex = sel ? 0 : -1;
+      document.getElementById(`gk-p-${t.dataset.aba}`)!.hidden = !sel;
+      if (sel && foco) t.focus();
+    }
+    if (GERAR[aba] && !outs[aba].childElementCount) GERAR[aba]();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => abrir(t.dataset.aba!));
+    t.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) abrir(tabs[(i + d + tabs.length) % tabs.length].dataset.aba!, true);
+    });
+  });
+  abrir(root.dataset.aba || 'sistemas');
+</script>
