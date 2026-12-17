@@ -108,7 +108,7 @@ export async function montarIndice(): Promise<ItemBusca[]> {
   add('s', 'Currículo profissional pelo WhatsApp (CurrículoZap)', CURRICULO_URL, 'Currículo pronto e bonito feito pelo WhatsApp, direto do celular.');
 
   // Páginas
-  add('p', 'Trabalho online: 13 plataformas avaliadas', '/trabalho-online/', 'Sites para trabalhar online e ganhar em dólar: treinar IA, testar sites, freelas, pesquisas e revenda sem estoque.');
+  add('p', 'Trabalho online: 14 plataformas avaliadas', '/trabalho-online/', 'Sites para trabalhar online e ganhar em dólar: treinar IA, testar sites, freelas, pesquisas, revenda sem estoque e gravar tarefas para treinar robôs.');
   add('p', '50 prompts para ganhar dinheiro com IA (grátis)', '/50-prompts-ia/', 'PDF grátis com prompts prontos para ChatGPT, Gemini e Claude.');
   add('p', 'Quizzes e testes', 'https://quiz.rendaonline.org/', 'Quizzes rápidos e testes no site de quizzes do Renda Online.');
   add('p', 'Sobre o Renda Online', '/sobre/', 'Quem escreve e como os guias são testados.');
