@@ -326,6 +326,7 @@ export const TIPOS_TRABALHO = {
   testes: { name: 'Testes de sites e transcrição', short: 'Testes e transcrição', description: 'Testar sites e apps falando em voz alta, ou transcrever áudios. Pede atenção e, muitas vezes, inglês.' },
   freela: { name: 'Freelas', short: 'Freelas', description: 'Vender o que você sabe fazer (texto, design, sites, tradução) por projeto. É onde dá para ganhar de verdade.' },
   pesquisas: { name: 'Pesquisas e recompensas', short: 'Pesquisas', description: 'Responder pesquisas e ganhar pontos. Fácil, mas paga pouco: serve como trocado, não como renda.' },
+  revenda: { name: 'Revenda sem estoque', short: 'Revenda', description: 'Vender produtos de marcas pelo WhatsApp e redes sociais, sem comprar estoque antes. O ganho depende de você vender.' },
 } as const;
 export type TipoTrabalho = keyof typeof TIPOS_TRABALHO;
 

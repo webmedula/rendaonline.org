@@ -25,7 +25,7 @@ const plataformas = defineCollection({
     name: z.string(),
     title: z.string(),
     description: z.string().max(200),
-    tipo: z.enum(['ia', 'testes', 'freela', 'pesquisas']),
+    tipo: z.enum(['ia', 'testes', 'freela', 'pesquisas', 'revenda']),
     nota: z.number().min(0).max(5),
     ganhos: z.string(),
     aceitaBrasil: z.string(),
