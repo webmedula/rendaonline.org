@@ -77,6 +77,8 @@ O site é só a primeira parte. Para gerar contato, ele precisa de:
 
 Na [WebMedula](https://www.webmedula.com.br) a gente monta o site junto com o que vem depois: o tráfego (Google Ads e Meta Ads, medidos por contato e não por clique) e a automação do atendimento. Já fizemos landing page para lançamento imobiliário em Goiânia e sites para empresas de refrigeração, extintores e condomínios. O processo é diagnóstico gratuito, proposta fechada, execução com prévia para aprovar e acompanhamento. Veja os [serviços com preço fechado](/servicos/), incluindo hospedagem gerenciada.
 
+Outra saída é comprar um site que já tem tráfego e faturamento, em vez de começar do zero. Custa mais caro, em geral de 2 a 4 vezes o lucro de um ano, mas pula a fase de esperar o Google. Explicamos onde procurar e como avaliar no guia [como comprar um negócio online pronto](/comprar-negocio-online/).
+
 ## Perguntas frequentes
 
 **Dá para fazer um site profissional de graça?**
