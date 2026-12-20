@@ -64,6 +64,7 @@ const SINONIMOS: Record<string, string> = {
   '/trabalho-online/': 'trabalhar online trabalho em casa home office ganhar em dolar plataformas sites que pagam renda extra',
   [CURRICULO_URL]: 'curriculo cv emprego vaga whatsapp fazer curriculo pelo celular',
   'https://quiz.rendaonline.org/': 'quiz quizzes teste testes personalidade divertido',
+  '/comprar-negocio-online/': 'comprar negocio pronto site pronto vender site comprar site comprar empresa loja virtual pronta saas startup acquire acquire.com microacquire flippa empire flippers bizbuysell bizquest meubiz negocios a venda empresa a venda valuation multiplo quanto vale um site',
   '/sobre/': 'sobre quem somos autor joao paulo',
   '/contato/': 'contato falar email whatsapp telefone',
   // Serviços e páginas de venda
@@ -109,6 +110,7 @@ export async function montarIndice(): Promise<ItemBusca[]> {
 
   // Páginas
   add('p', 'Trabalho online: 14 plataformas avaliadas', '/trabalho-online/', 'Sites para trabalhar online e ganhar em dólar: treinar IA, testar sites, freelas, pesquisas, revenda sem estoque e gravar tarefas para treinar robôs.');
+  add('p', 'Como comprar um negócio online pronto', '/comprar-negocio-online/', 'Onde comprar site, loja virtual ou SaaS que já fatura (Acquire, Flippa, BizBuySell, BizQuest, MeuBiz), quanto pagar e como fugir de golpes.');
   add('p', '50 prompts para ganhar dinheiro com IA (grátis)', '/50-prompts-ia/', 'PDF grátis com prompts prontos para ChatGPT, Gemini e Claude.');
   add('p', 'Quizzes e testes', 'https://quiz.rendaonline.org/', 'Quizzes rápidos e testes no site de quizzes do Renda Online.');
   add('p', 'Sobre o Renda Online', '/sobre/', 'Quem escreve e como os guias são testados.');

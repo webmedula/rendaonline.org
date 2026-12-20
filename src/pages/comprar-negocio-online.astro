@@ -1,0 +1,369 @@
+---
+// Guia para o leitor brasileiro que quer comprar um negócio pronto (site, loja virtual, SaaS) ou um negócio físico nos EUA.
+// Fatos conferidos em dezembro de 2026 nas páginas oficiais de cada marketplace (links no fim da página).
+//
+// Links de indicação: quando o João Paulo se cadastrar no programa de cada site, troque a URL em MARKETPLACES[...].url
+// e marque `indicacao: true` (o link passa a sair como rel="sponsored").
+//   - Flippa: programa de indicação via PartnerStack (20% das taxas que a Flippa cobrar dos indicados) → flippa.com/referral-program/
+//   - Empire Flippers: programa de indicação (20% da comissão da EF, precisa de aprovação) → empireflippers.com/referral-program/
+//   - Acquire.com: paga 25% da taxa de fechamento por fundador INDICADO PARA VENDER (não por comprador) → acquire.com/refer-a-business/
+//   - BizBuySell, BizQuest e MeuBiz: sem programa de afiliados público encontrado.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LeadMagnet from '../components/LeadMagnet.astro';
+import { COMPANY_NAME, SITE_URL, whatsappLink } from '../consts';
+
+type Marketplace = {
+  key: string;
+  nome: string;
+  url: string;
+  indicacao?: boolean;
+  pais: string;
+  vende: string;
+  comprador: string;
+  vendedor: string;
+  pagamento: string;
+  paraQuem: string;
+  custoCurto: string;
+  vendeCurto: string;
+  pagCurto: string;
+};
+
+const MARKETPLACES: Marketplace[] = [
+  {
+    key: 'acquire',
+    vendeCurto: 'SaaS e apps',
+    custoCurto: 'Grátis para ver; US$ 390 a 780/ano para negociar',
+    pagCurto: 'Escrow.com',
+    nome: 'Acquire.com',
+    url: 'https://acquire.com/',
+    pais: 'EUA (negócios do mundo todo)',
+    vende: 'SaaS, apps, e-commerce e startups digitais',
+    comprador: 'Grátis para ver o básico. Premium US$ 390/ano (empresas até US$ 250 mil de receita anual) e Platinum US$ 780/ano (todos os tamanhos), que liberam dados privados e o chat com o fundador.',
+    vendedor: 'US$ 25 a 100 por mês de anúncio + 6% a 8% de taxa de fechamento, só se vender.',
+    pagamento: 'Escrow.com, com a taxa de escrow paga pela Acquire.',
+    paraQuem: 'Quem quer um SaaS ou app com receita recorrente e pode investir a partir de algumas dezenas de milhares de dólares.',
+  },
+  {
+    key: 'flippa',
+    vendeCurto: 'Sites, lojas, apps',
+    custoCurto: 'Grátis; você paga o escrow',
+    pagCurto: 'Escrow.com ou FlippaPay',
+    nome: 'Flippa',
+    url: 'https://flippa.com/',
+    pais: 'Austrália (negócios do mundo todo, inclusive brasileiros)',
+    vende: 'Sites de conteúdo, lojas virtuais, apps, SaaS, canais e domínios',
+    comprador: 'Cadastro grátis. Para dar lance, a Flippa faz uma pré-autorização de US$ 5 no cartão, e de US$ 500 para lances a partir de US$ 5 mil (não é cobrança). Escrow por conta do comprador.',
+    vendedor: 'Pacote de anúncio + taxa de sucesso sobre a venda.',
+    pagamento: 'Escrow.com (3,25% até US$ 5 mil, com desconto de 20% iniciando pela Flippa) ou FlippaPay (a partir de 1% em vendas acima de US$ 10 mil).',
+    paraQuem: 'Quem está começando e quer negócios pequenos, de algumas centenas a poucos milhares de dólares.',
+  },
+  {
+    key: 'empireflippers',
+    vendeCurto: 'Negócios digitais auditados',
+    custoCurto: 'Grátis, com comprovação de fundos',
+    pagCurto: 'Pela plataforma',
+    nome: 'Empire Flippers',
+    url: 'https://empireflippers.com/',
+    pais: 'EUA (negócios do mundo todo)',
+    vende: 'Sites de conteúdo, Amazon FBA, e-commerce e SaaS já verificados pela equipe',
+    comprador: 'Sem taxa para quem compra. Para abrir os detalhes de um anúncio, você comprova identidade e quanto dinheiro tem disponível.',
+    vendedor: 'Sem taxa de anúncio. Comissão de 15% sobre os primeiros US$ 700 mil, cobrada só se vender. Só aceita negócios com lucro médio de US$ 2 mil por mês ou mais.',
+    pagamento: 'Pela própria plataforma, com período de transição acompanhado.',
+    paraQuem: 'Quem tem mais dinheiro e prefere anúncios já auditados, pagando mais caro por isso.',
+  },
+  {
+    key: 'bizbuysell',
+    vendeCurto: 'Negócios físicos nos EUA',
+    custoCurto: 'Grátis',
+    pagCurto: 'Por fora, com advogado',
+    nome: 'BizBuySell',
+    url: 'https://www.bizbuysell.com/',
+    pais: 'EUA',
+    vende: 'Negócios físicos (restaurantes, lojas, serviços, franquias) e uma seção de sites e e-commerce',
+    comprador: 'Grátis para buscar e falar com o vendedor ou corretor.',
+    vendedor: 'Planos de US$ 59 a 299 por mês.',
+    pagamento: 'Fora da plataforma: contrato, advogado e escrow por conta das partes.',
+    paraQuem: 'Quem vai morar ou já mora nos EUA e quer comprar um negócio de rua. É o maior site do tipo (da CoStar, dona do LoopNet).',
+  },
+  {
+    key: 'bizquest',
+    vendeCurto: 'Negócios físicos com imóvel (EUA)',
+    custoCurto: 'Grátis',
+    pagCurto: 'Por fora, com advogado',
+    nome: 'BizQuest',
+    url: 'https://www.bizquest.com/',
+    pais: 'EUA',
+    vende: 'Negócios físicos, com força em negócios que incluem o imóvel (postos, hotéis, self-storage)',
+    comprador: 'Grátis para buscar e falar com o vendedor ou corretor.',
+    vendedor: 'Planos de cerca de US$ 59 a 349 por mês.',
+    pagamento: 'Fora da plataforma: contrato, advogado e escrow por conta das partes.',
+    paraQuem: 'Quem quer negócio com imóvel nos EUA. Também é da CoStar, então muitos anúncios se repetem no BizBuySell.',
+  },
+  {
+    key: 'meubiz',
+    vendeCurto: 'Negócios no Brasil',
+    custoCurto: 'Grátis',
+    pagCurto: 'Direto, em reais',
+    nome: 'MeuBiz',
+    url: 'https://meubiz.com.br/',
+    pais: 'Brasil',
+    vende: 'Bares, restaurantes, lojas, clínicas, fábricas, distribuidoras e uma categoria de e-commerce',
+    comprador: 'Grátis para buscar e favoritar.',
+    vendedor: 'Anúncio grátis, com planos pagos para destacar.',
+    pagamento: 'Negociação direta entre as partes, em reais.',
+    paraQuem: 'Quem quer comprar um negócio no Brasil, em reais, com contrato e CNPJ daqui. Desde 2024 tem o grupo BuyCo como sócio majoritário.',
+  },
+];
+
+const linkRel = (m: Marketplace) => (m.indicacao ? 'sponsored noopener' : 'nofollow noopener');
+
+const zap = whatsappLink(`Olá! Vi o guia de comprar negócio online no Renda Online e quero ajuda para avaliar um site antes de comprar.`);
+const zapAssumir = whatsappLink(`Olá! Comprei (ou vou comprar) um site e quero que a ${COMPANY_NAME} assuma a parte técnica.`);
+
+const faq = [
+  {
+    q: 'Brasileiro pode comprar no Acquire.com, na Flippa e no Empire Flippers?',
+    a: 'Pode. Os três aceitam compradores de qualquer país, e o pagamento é feito em dólar por escrow. Você precisa de uma forma de mandar dólares para fora (remessa internacional por banco ou conta global) e de conferir se o negócio funciona com dono estrangeiro: contas de AdSense, Amazon, Stripe ou Shopify Payments às vezes precisam ser recriadas no seu nome.',
+  },
+  {
+    q: 'Dá para comprar um negócio físico nos EUA pelo BizBuySell e morar lá?',
+    a: 'Comprar dá, mas o negócio não garante o visto. O Brasil não tem o tratado que permite o visto E-2 de investidor, então brasileiros só conseguem esse visto com outra cidadania (por exemplo, portuguesa ou italiana). O EB-5, que dá green card, exige investimento bem mais alto. Fale com um advogado de imigração antes de fechar qualquer compra.',
+  },
+  {
+    q: 'Quanto custa um site pronto que já dá dinheiro?',
+    a: 'Em geral, entre 2 e 4 vezes o lucro de um ano. Pelos dados de vendas da Flippa em 2026, sites de conteúdo saem por volta de 2,3 vezes o lucro anual, lojas virtuais boas perto de 4 vezes e os melhores SaaS chegam a 6 vezes. Um site que lucra R$ 2.000 por mês costuma valer algo entre R$ 48 mil e R$ 96 mil.',
+  },
+  {
+    q: 'Como não cair em golpe ao comprar um site?',
+    a: 'Nunca pague fora do escrow da plataforma, exija acesso de leitura ao Google Analytics, ao Search Console e às contas que recebem o dinheiro, peça uma chamada de vídeo com a tela compartilhada e desconfie de preço muito abaixo do mercado ou de pressa para fechar. Prints de faturamento não provam nada.',
+  },
+  {
+    q: 'Tenho que declarar no Imposto de Renda um site comprado no exterior?',
+    a: 'Sim. A participação ou o ativo comprado entra na ficha Bens e Direitos pelo valor pago em reais, e o lucro que ele gerar também precisa ser declarado. Como as regras para bens no exterior mudaram nos últimos anos, vale conversar com um contador antes da compra.',
+  },
+];
+
+const url = `${SITE_URL}/comprar-negocio-online/`;
+const title = 'Como comprar um negócio online pronto: Acquire, Flippa, BizBuySell e opções no Brasil';
+const description =
+  'Onde comprar um site, loja virtual ou SaaS que já fatura, quanto pagar (múltiplo do lucro), o que conferir antes e os golpes mais comuns. Comparativo de Acquire.com, Flippa, Empire Flippers, BizBuySell, BizQuest e MeuBiz.';
+
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: 'Como comprar um negócio online pronto',
+    description,
+    url,
+    inLanguage: 'pt-BR',
+    datePublished: '2026-12-20',
+    dateModified: '2026-12-20',
+    author: { '@type': 'Person', name: 'João Paulo', url: `${SITE_URL}/sobre/` },
+    publisher: { '@type': 'Organization', name: 'Renda Online', url: SITE_URL },
+  },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'Comprar negócio online', item: url },
+    ],
+  },
+];
+---
+
+<BaseLayout title="Como comprar um negócio online pronto (guia 2026)" description={description} image="/social/comprar-negocio-online/og.jpg">
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld)} />
+  <div class="tool-head">
+    <nav class="breadcrumb" aria-label="Você está em"><a href="/">Início</a> › Comprar negócio online</nav>
+    <h1>Como comprar um negócio online pronto</h1>
+    <p class="lead">
+      Comprar um site, uma loja virtual ou um SaaS que já fatura pode ser mais rápido do que começar do zero. Mas os maiores sites de venda
+      são estrangeiros e cobram em dólar. Este guia mostra onde procurar, quanto pagar, o que conferir e como não cair em golpe.
+    </p>
+    <p class="small muted">Por João Paulo, da {COMPANY_NAME} · taxas conferidas nos sites oficiais em dezembro de 2026</p>
+  </div>
+
+  <article class="prose">
+    <h2>Resumo: qual site usar para quê</h2>
+    <ul>
+      <li><strong>Site de conteúdo ou loja pequena, até poucos milhares de dólares:</strong> <a href="#flippa">Flippa</a>.</li>
+      <li><strong>SaaS, app ou startup com receita recorrente:</strong> <a href="#acquire">Acquire.com</a>.</li>
+      <li><strong>Negócio maior, já auditado, para quem pode pagar mais:</strong> <a href="#empireflippers">Empire Flippers</a>.</li>
+      <li><strong>Negócio físico nos EUA (restaurante, loja, serviço):</strong> <a href="#bizbuysell">BizBuySell</a> e <a href="#bizquest">BizQuest</a>.</li>
+      <li><strong>Negócio no Brasil, em reais:</strong> <a href="#meubiz">MeuBiz</a>.</li>
+    </ul>
+
+    <h2>Comparativo dos sites de compra e venda de negócios</h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Site</th><th>O que vende</th><th>Custo para quem compra</th><th>Pagamento</th></tr>
+        </thead>
+        <tbody>
+          {
+            MARKETPLACES.map((m) => (
+              <tr>
+                <td><a href={`#${m.key}`}><strong>{m.nome}</strong></a></td>
+                <td>{m.vendeCurto}</td>
+                <td>{m.custoCurto}</td>
+                <td>{m.pagCurto}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    {
+      MARKETPLACES.map((m) => (
+        <section id={m.key}>
+          <h3>{m.nome}</h3>
+          <p><strong>Para quem:</strong> {m.paraQuem}</p>
+          <p><strong>O que você encontra:</strong> {m.vende}.</p>
+          <p><strong>Quanto custa para comprar:</strong> {m.comprador}</p>
+          <p><strong>Quanto o vendedor paga:</strong> {m.vendedor}</p>
+          <p><strong>Pagamento:</strong> {m.pagamento} <span class="muted">Sede: {m.pais}.</span></p>
+          <p>
+            <a href={m.url} target="_blank" rel={linkRel(m)}>Abrir o {m.nome} →</a>
+          </p>
+        </section>
+      ))
+    }
+
+    <h2>Negócio online ou negócio físico nos EUA?</h2>
+    <p>
+      BizBuySell e BizQuest são ótimos para quem já vive nos Estados Unidos. Para quem está no Brasil, o problema é o visto: o país não tem o
+      tratado que dá direito ao visto E-2 de investidor, então só brasileiros com outra cidadania (portuguesa, italiana, espanhola) conseguem
+      usar esse caminho. Sem isso, você compraria um negócio que não pode tocar pessoalmente.
+    </p>
+    <p>
+      Um negócio online não tem esse problema. Um site de conteúdo, uma loja virtual ou um SaaS pode ser administrado do Brasil, e é isso que
+      a Flippa, o Acquire.com e o Empire Flippers vendem. Os dois sites americanos de negócios físicos até têm uma seção de sites e e-commerce,
+      mas ela é pequena perto dos marketplaces digitais.
+    </p>
+
+    <h2>Quanto pagar: o múltiplo do lucro</h2>
+    <p>
+      Negócio online se vende por um <strong>múltiplo do lucro anual</strong>. Lucro aqui é o que sobra para o dono depois de todos os custos
+      (hospedagem, ferramentas, redatores, anúncios), somado ao que o dono tira para si. Em inglês aparece como <em>SDE</em> ou <em>net profit</em>.
+    </p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Tipo de negócio</th><th>Múltiplo típico do lucro anual</th><th>Exemplo: lucro de R$ 2.000/mês</th></tr></thead>
+        <tbody>
+          <tr><td>Marketplace digital</td><td>cerca de 2x</td><td>≈ R$ 48 mil</td></tr>
+          <tr><td>Site de conteúdo (AdSense, afiliados)</td><td>cerca de 2,3x</td><td>≈ R$ 55 mil</td></tr>
+          <tr><td>Loja virtual com boas margens</td><td>cerca de 4x</td><td>≈ R$ 96 mil</td></tr>
+          <tr><td>SaaS pequeno, tocado pelo dono</td><td>2,5x a 4,5x (os melhores chegam a 6x)</td><td>R$ 60 mil a R$ 108 mil</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">Referência: médias de negócios vendidos na Flippa divulgadas em 2026. São médias, não regra: cada negócio tem seus riscos.</p>
+    <p>O múltiplo sobe ou desce conforme o risco. Pague <strong>menos</strong> quando:</p>
+    <ul>
+      <li>quase todo o tráfego vem de uma fonte só (Google, um perfil de Instagram, um único anunciante);</li>
+      <li>o lucro cresceu de repente nos últimos 3 meses, ou o negócio tem menos de 1 ano;</li>
+      <li>o negócio depende do dono (o rosto, a voz ou os contatos dele);</li>
+      <li>o tráfego caiu depois de alguma atualização do Google;</li>
+      <li>a receita vem de um afiliado ou fornecedor que pode cortar a comissão.</li>
+    </ul>
+    <p>
+      E desconfie quando o preço pedido for muito menor que esse múltiplo. Negócio bom e barato demais quase sempre tem um problema escondido.
+    </p>
+
+    <h2>O que conferir antes de comprar</h2>
+    <ol>
+      <li><strong>Tráfego real:</strong> peça acesso de leitura ao Google Analytics e ao Google Search Console. Compare com o histórico no Wayback Machine (web.archive.org) e com uma ferramenta como Semrush ou Ahrefs.</li>
+      <li><strong>Dinheiro real:</strong> peça para ver, ao vivo e com a tela compartilhada, o painel que recebe o dinheiro (AdSense, Hotmart, Stripe, Amazon, PayPal). Print se edita em 1 minuto.</li>
+      <li><strong>Custos:</strong> liste tudo que o site paga por mês (hospedagem, plugins, ferramentas, redatores, tráfego pago) para saber o lucro de verdade.</li>
+      <li><strong>Penalidades:</strong> veja no Search Console se há ação manual e confira se o tráfego não despencou em alguma atualização do Google.</li>
+      <li><strong>Contas transferíveis:</strong> descubra quais contas passam para o seu nome (domínio, hospedagem, redes sociais, e-mail) e quais você vai ter que recriar (AdSense e muitos programas de afiliados não se transferem).</li>
+      <li><strong>Parte técnica:</strong> o código é seu? Há temas ou plugins piratas? O site está em hospedagem que você vai conseguir manter? Tem backup?</li>
+      <li><strong>Negócio no Brasil com CNPJ:</strong> peça certidões negativas (Receita, FGTS, trabalhista, protestos) e o contrato social, e use um contador. Dívida da empresa pode virar sua.</li>
+    </ol>
+
+    <aside class="service-cta" aria-label="Revisão técnica antes de comprar">
+      <p class="service-cta__eyebrow">Vai comprar um site?</p>
+      <h2>A {COMPANY_NAME} revisa o site antes de você pagar</h2>
+      <p>
+        Olhamos o tráfego, o Search Console, o código, a hospedagem e as contas que vão ser transferidas, e dizemos em linguagem simples o que
+        está bom, o que é risco e o que vai custar para manter. É a mesma equipe que mantém este site.
+      </p>
+      <p class="service-cta__actions">
+        <a class="btn" href={zap} target="_blank" rel="noopener">Pedir uma revisão pelo WhatsApp</a>
+        <a href="/servicos/">Ver todos os serviços</a>
+      </p>
+    </aside>
+
+    <h2>Os golpes mais comuns</h2>
+    <ul>
+      <li><strong>Pagamento fora da plataforma:</strong> o vendedor oferece desconto para você pagar por Pix, PayPal ou transferência direta. Sem escrow, você paga e não recebe nada.</li>
+      <li><strong>Prints falsos de faturamento:</strong> imagens de painel do AdSense ou da Hotmart são fáceis de editar. Só vale o painel ao vivo.</li>
+      <li><strong>Tráfego comprado:</strong> o vendedor compra visitas baratas ou robôs nos meses antes da venda para inflar os números. Olhe a origem do tráfego e o tempo na página.</li>
+      <li><strong>Receita que some depois da venda:</strong> o lucro vinha de um cliente amigo, de um contrato que acaba ou de anúncio pago que o vendedor para de pagar.</li>
+      <li><strong>"Site pronto que fatura sozinho":</strong> anúncios no Instagram vendendo lojas e blogs "prontos para faturar" por algumas centenas de reais. Quase sempre é um modelo genérico, sem tráfego e sem venda nenhuma.</li>
+      <li><strong>Venda duplicada e domínio que não chega:</strong> o mesmo site vendido para duas pessoas, ou o domínio que nunca é transferido. O escrow só deve liberar o dinheiro depois que o domínio estiver na sua conta.</li>
+    </ul>
+
+    <h2>Como pagar e receber o negócio</h2>
+    <ol>
+      <li><strong>Feche pelo escrow:</strong> o dinheiro fica com um intermediário (Escrow.com, FlippaPay ou a própria plataforma) até você receber tudo.</li>
+      <li><strong>Mande o dinheiro do Brasil:</strong> por remessa internacional do seu banco ou por uma conta global em dólar. Some o IOF e o spread do câmbio ao preço do negócio.</li>
+      <li><strong>Receba os ativos em ordem:</strong> domínio, hospedagem e arquivos, e-mail, redes sociais e contas de receita. Só confirme a entrega no escrow quando tudo estiver no seu nome.</li>
+      <li><strong>Combine a transição:</strong> peça de 2 a 4 semanas de suporte do vendedor, por escrito, para tirar dúvidas e apresentar fornecedores.</li>
+      <li><strong>Declare:</strong> o negócio comprado vai para a ficha Bens e Direitos do Imposto de Renda. Fale com um contador.</li>
+    </ol>
+
+    <h2>Depois da compra: os primeiros 30 dias</h2>
+    <ul>
+      <li>Troque todas as senhas e ative a verificação em duas etapas.</li>
+      <li>Leve o site para uma hospedagem sua, com backup automático, e confira se nada quebrou.</li>
+      <li>Coloque o seu Google Analytics e Search Console e acompanhe se o tráfego se manteve.</li>
+      <li>Não mude tudo de uma vez: primeiro garanta que o negócio continua faturando como antes.</li>
+    </ul>
+
+    <aside class="service-cta" aria-label="Assumir a parte técnica do site comprado">
+      <p class="service-cta__eyebrow">Já comprou?</p>
+      <h2>A {COMPANY_NAME} assume a parte técnica do seu site</h2>
+      <p>
+        Fazemos a migração para a nossa VPS, configuramos backup, SSL e e-mail, deixamos o site rápido e cuidamos da manutenção. Você fica com
+        o negócio e a gente com o servidor. Hospedagem gerenciada a partir de R$ 39 por mês.
+      </p>
+      <p class="service-cta__actions">
+        <a class="btn" href={zapAssumir} target="_blank" rel="noopener">Falar pelo WhatsApp</a>
+        <a href="/servicos/#hospedagem">Ver a hospedagem gerenciada</a>
+      </p>
+      <p class="service-cta__learn">
+        Prefere aprender a criar e cuidar de sites você mesmo? Conheça a <a href="/mentoria/">mentoria em sites e automações</a>.
+      </p>
+    </aside>
+
+    <h2>E se em vez de comprar você criar?</h2>
+    <p>
+      Um site novo custa bem menos do que um pronto, mas leva meses até ter tráfego. Se o seu orçamento é pequeno, veja
+      <a href="/quanto-custa-um-site-profissional/">quanto custa um site profissional</a>, as <a href="/trabalho-online/">plataformas para trabalhar online</a>
+      e o nosso <a href="/quiz-renda-extra/">quiz de renda extra</a> para descobrir por onde começar.
+    </p>
+
+    <h2>Perguntas frequentes</h2>
+    {
+      faq.map((f) => (
+        <details>
+          <summary><strong>{f.q}</strong></summary>
+          <p>{f.a}</p>
+        </details>
+      ))
+    }
+
+    <p class="notice small">
+      Fontes: páginas oficiais de preços e ajuda do Acquire.com, Flippa, Empire Flippers, BizBuySell, BizQuest e MeuBiz, e o relatório de
+      múltiplos da Flippa (2026), consultados em dezembro de 2026. Taxas mudam: confira no site antes de fechar. Conteúdo educativo; o Renda
+      Online não intermedeia a compra de negócios. Alguns links podem ser de indicação e, se você comprar por eles, o site pode receber uma
+      comissão, sem custo para você.
+    </p>
+
+    <LeadMagnet />
+  </article>
+</BaseLayout>

@@ -216,6 +216,8 @@ Na [WebMedula](/servicos/) a migração é parte do serviço de [VPS com CyberPa
 
 Quando o site é lento também por causa de tema ou plugins pesados, a migração melhora mas não resolve tudo. Por isso antes de migrar fazemos um [diagnóstico gratuito](/diagnostico-automacao/) rápido e dizemos o que vai mudar com a VPS e o que precisa ser ajustado no próprio WordPress.
 
+Comprou um site pronto na Flippa, no Acquire.com ou de outro dono? A migração é o primeiro passo depois da compra. Veja no guia [como comprar um negócio online pronto](/comprar-negocio-online/) o que conferir antes de pagar e o que fazer nos primeiros 30 dias.
+
 ## Perguntas frequentes
 
 **O site vai ficar fora do ar em algum momento?**
