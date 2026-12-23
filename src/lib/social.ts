@@ -6,9 +6,16 @@
 // - /pinterest.xml     → feed que o Pinterest lê sozinho (publicação automática por RSS)
 // - BlogPost/ToolLayout usam /social/<id>/og.jpg como imagem de compartilhamento
 import { getCollection } from 'astro:content';
+import carrosseis from '../data/carrosseis.json';
 import { CATEGORIES, DEV_TOOLS, SITE_URL, TOOLS, type CategorySlug } from '../consts';
 
 export type SocialTipo = 'artigo' | 'ferramenta' | 'pagina' | 'plataforma';
+
+export interface Slide {
+  titulo: string;
+  texto?: string;
+  itens?: string[];
+}
 
 export interface SocialItem {
   id: string;
@@ -36,6 +43,8 @@ export interface SocialItem {
   /** Só artigos: categoria e tags, usadas para escolher a pasta do Pinterest. */
   categoria?: string;
   tags?: string[];
+  /** Páginas do meio do carrossel do Instagram (a capa e o fim são montados sozinhos). */
+  slides?: Slide[];
   /** false = só gera a imagem de compartilhamento (og), fora da fila do robô e do Pinterest. */
   fila?: boolean;
 }
@@ -46,6 +55,10 @@ export const FORMATOS = {
   og: { width: 1200, height: 630 },
 } as const;
 export type Formato = keyof typeof FORMATOS;
+
+// Páginas do carrossel de cada artigo, escritas à mão: { "<id do artigo>": [{ titulo, texto | itens }] }.
+// Artigo sem entrada aqui não vira carrossel (só Reel). Mínimo de 3 páginas, máximo de 8.
+const CARROSSEIS = carrosseis as Record<string, Slide[]>;
 
 const BASE_TAGS = ['#rendaonline'];
 const TAGS_CATEGORIA: Record<CategorySlug, string[]> = {
@@ -319,6 +332,90 @@ const SO_COMPARTILHAMENTO: Omit<SocialItem, 'tipo' | 'repetir' | 'fila' | 'prior
   },
 ];
 
+// Conteúdo com data marcada: depois deste dia (AAAA-MM-DD, inclusive) o robô não posta mais.
+const VALIDADE: Record<string, string> = {
+  'calculadora-decimo-terceiro': '2026-12-20', // em novembro de 2027, trocar o gancho e apagar esta linha
+  'segunda-parcela-do-decimo-terceiro-2026': '2026-12-20',
+  'trabalhar-no-natal-e-ano-novo-quanto-recebo': '2027-01-01',
+  'ferias-coletivas-fim-de-ano-regras': '2027-01-01',
+  'tabela-inss-2026': '2026-12-31',
+  'tabela-imposto-de-renda-2026': '2026-12-31',
+};
+export const validade = (id: string) => VALIDADE[id];
+
+// Carrosséis e vídeos feitos à mão (kit de novembro), em public/midia-social/<id>/.
+// Enquanto valem (`ate`), entram no lugar dos gerados sozinhos.
+interface Kit {
+  paginas: number;
+  video?: boolean;
+  ate?: string;
+  legenda: string;
+}
+const KIT: Record<string, Kit> = {
+  'calculadora-rescisao': {
+    paginas: 6,
+    video: true,
+    legenda: `Demitido, pediu as contas ou fez acordo? Cada um recebe uma coisa diferente 👇
+
+O que entra na rescisão em cada caso, o que você perde quando pede demissão e o prazo que a empresa tem para pagar (10 dias).
+
+Antes de assinar, faça a conta na calculadora grátis do link da bio 🔗
+
+💾 Salve: um dia você ou alguém da família vai precisar.
+
+#rescisao #demissao #clt #direitostrabalhistas #fgts #segurodesemprego #trabalho #rendaonline`,
+  },
+  'calculadora-juros-divida': {
+    paginas: 6,
+    video: true,
+    ate: '2027-01-31', // usa as taxas médias de setembro de 2026
+    legenda: `Sua dívida pode estar custando muito mais do que deveria 💳
+
+O rotativo do cartão estava em média em 15,29% ao mês em setembro. O consignado do INSS, 1,76%. E existe um direito pouco usado para pagar menos: a portabilidade de crédito, em que outro banco quita a sua dívida com juros menores, sem tarifa.
+
+Descubra a taxa real da sua dívida na calculadora grátis do link da bio 🔗 Não pede CPF.
+
+💾 Salve e 📤 mande pra quem está apertado com dívida.
+
+#dividas #emprestimo #consignado #portabilidade #cartaodecredito #juros #financaspessoais #educacaofinanceira #rendaonline`,
+  },
+  'calculadora-salario-liquido': {
+    paginas: 6,
+    video: true,
+    ate: '2026-12-31', // tabelas de 2026
+    legenda: `Ganha até R$ 5 mil? Seu IR no salário é ZERO em 2026 💸
+
+Quem ganha até R$ 5.000 por mês não tem mais Imposto de Renda descontado na fonte. Entre R$ 5 mil e R$ 7.350 o imposto diminui. O INSS continua.
+
+Coloque o seu salário na calculadora grátis do link da bio 🔗 e confira o contracheque.
+
+#impostoderenda #ir2026 #salario #clt #financaspessoais #educacaofinanceira #dinheiro #rendaonline`,
+  },
+  'trabalho-online': {
+    paginas: 7,
+    legenda: `4 sites que pagam em dólar e aceitam brasileiros 🌎💵
+
+Outlier, Mindrift, Userfeel e OneForma pagam para pessoas treinarem inteligência artificial, testarem sites e fazerem tarefas online, várias delas em português.
+
+O penúltimo slide é o mais importante: o que ninguém conta sobre esse tipo de trabalho.
+
+As 12 plataformas avaliadas (com nota e como sacar) estão no link da bio 🔗
+
+#trabalhoonline #rendaextra #ganhardinheiro #trabalhoremoto #homeoffice #inteligenciaartificial #dolar #rendaonline`,
+  },
+};
+export const kitDe = (id: string) => {
+  const k = KIT[id];
+  if (!k) return undefined;
+  const base = `${SITE_URL}/midia-social/${id}`;
+  return {
+    ate: k.ate,
+    legenda: k.legenda,
+    carrossel: Array.from({ length: k.paginas }, (_, n) => `${base}/${n + 1}.jpg`),
+    video: k.video ? `${base}/reel.mp4` : undefined,
+  };
+};
+
 let cache: SocialItem[] | undefined;
 
 export async function getSocialItems(): Promise<SocialItem[]> {
@@ -347,6 +444,7 @@ export async function getSocialItems(): Promise<SocialItem[]> {
       repetir: true,
       categoria: d.category,
       tags: d.tags.map((t) => t.toLowerCase()),
+      slides: CARROSSEIS[post.id],
     });
   }
 
@@ -394,6 +492,14 @@ export async function getSocialItems(): Promise<SocialItem[]> {
       data: d.pubDate.toISOString(),
       prioridade: 30 + d.order / 100,
       repetir: true,
+      slides: [
+        { titulo: 'Quanto paga', texto: `${d.ganhos}. Pagamento: ${d.pagamento}.` },
+        { titulo: 'Aceita brasileiros?', texto: `${d.aceitaBrasil}. Idioma: ${d.idioma}.` },
+        { titulo: 'Pontos fortes', itens: d.pros.slice(0, 4) },
+        { titulo: 'Pontos fracos', itens: d.contras.slice(0, 4) },
+        { titulo: 'Para quem é', texto: d.paraQuem },
+        { titulo: `Nossa nota: ${String(d.nota).replace('.', ',')} de 5`, texto: d.veredito },
+      ],
     });
   }
 
@@ -429,6 +535,9 @@ export async function getSocialItems(): Promise<SocialItem[]> {
   cache = itens;
   return itens;
 }
+
+/** Carrossel só com pelo menos 3 páginas de conteúdo (fora capa e fim). */
+export const temCarrossel = (i: SocialItem) => i.fila !== false && (i.slides?.length ?? 0) >= 3;
 
 /** Link com UTM para medir no Analytics de onde veio a visita. */
 export function linkComUtm(path: string, origem: string) {

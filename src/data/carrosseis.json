@@ -1,0 +1,58 @@
+{
+  "como-sair-do-rotativo-do-cartao": [
+    { "titulo": "Por que é tão caro", "texto": "Pagou menos que o total da fatura? O resto vira um empréstimo automático, com juros médios acima de 15% ao mês. Numa dívida de R$ 2.000, são mais de R$ 300 de juros em um mês." },
+    { "titulo": "O que a lei garante", "itens": ["O rotativo só dura até a próxima fatura", "Depois, o banco tem que oferecer parcelamento com juros menores", "Os juros não podem passar de 100% da dívida"] },
+    { "titulo": "5 jeitos de sair", "itens": ["Pare de usar o cartão enquanto paga", "Troque por um empréstimo mais barato", "Negocie um acordo para quitar", "Parcele a fatura só se for mais barato", "Leve a dívida para outro banco"] },
+    { "titulo": "Quanto dá para economizar", "texto": "Dívida de R$ 3.000, pagando R$ 400 por mês: no rotativo, os juros chegam ao teto de R$ 3.000. Trocando por empréstimo pessoal, caem para cerca de R$ 1.200." }
+  ],
+  "multa-de-40-do-fgts-e-saque-na-demissao": [
+    { "titulo": "De onde vem o dinheiro", "texto": "Todo mês a empresa deposita 8% do seu salário no FGTS. Não é desconto: é um valor a mais. Com salário de R$ 3.000, são R$ 240 por mês." },
+    { "titulo": "Quem recebe a multa", "itens": ["Demissão sem justa causa: 40%", "Demissão por acordo: 20%", "Pedido de demissão: não recebe", "Justa causa: não recebe"] },
+    { "titulo": "O detalhe que muda tudo", "texto": "A multa é sobre tudo o que foi depositado no contrato, mesmo que você já tenha sacado uma parte para comprar a casa ou no saque-aniversário." },
+    { "titulo": "Exemplo", "texto": "Salário de R$ 3.000 e 3 anos de casa: cerca de R$ 8.640 depositados e multa de R$ 3.456, sem desconto de INSS nem de Imposto de Renda." },
+    { "titulo": "Cuidado com o saque-aniversário", "texto": "Quem optou por ele e é demitido não saca o saldo da conta. Recebe só a multa de 40%." }
+  ],
+  "como-calcular-ferias-e-o-terco": [
+    { "titulo": "A conta em 4 linhas", "itens": ["Férias = salário ÷ 30 × dias", "Terço = férias ÷ 3", "Bruto = férias + terço", "Líquido = bruto − INSS − IR"] },
+    { "titulo": "Exemplo com R$ 3.000", "itens": ["Férias de 30 dias: R$ 3.000", "Terço: R$ 1.000", "INSS: − R$ 368,60", "Imposto de Renda: zero", "Cai na conta: R$ 3.631,40"] },
+    { "titulo": "Vender 10 dias vale a pena?", "texto": "Você descansa 20 dias e recebe os outros 10 em dinheiro. O abono e o terço dele são isentos de INSS e de Imposto de Renda." },
+    { "titulo": "Férias vencidas: em dobro", "texto": "A empresa tem 12 meses, depois do período aquisitivo, para dar as férias. Passou disso, paga em dobro, e o terço também dobra." }
+  ],
+  "portabilidade-de-credito-como-funciona": [
+    { "titulo": "O que é", "texto": "É levar a sua dívida de um banco para outro com condições melhores. O banco novo quita o antigo direto, e você passa a pagar as parcelas a ele." },
+    { "titulo": "Suja o nome?", "texto": "Não. É uma troca de credor de uma dívida que você já tem." },
+    { "titulo": "E o cartão de crédito?", "texto": "Rotativo e cheque especial são as dívidas mais caras do país. Para elas, o caminho mais comum é trocar por um empréstimo mais barato e quitar de uma vez." },
+    { "titulo": "Antes de assinar", "texto": "Compare o CET (Custo Efetivo Total) e o total a pagar até o fim, não só o valor da parcela. Parcela menor com prazo maior pode sair mais cara." }
+  ],
+  "trocar-cheque-especial-por-emprestimo-pessoal": [
+    { "titulo": "Quando compensa trocar", "texto": "Quando você usa o cheque especial por mais de um mês seguido. Se fica negativo só alguns dias, até o salário cair, talvez não valha contratar um empréstimo." },
+    { "titulo": "O banco pode te oferecer", "texto": "Pela autorregulação dos bancos, quem usa boa parte do limite por 30 dias seguidos deve receber uma oferta de parcelamento com juros menores." },
+    { "titulo": "Virou bola de neve?", "itens": ["Liste todas as dívidas", "Pague primeiro as mais caras", "Renegocie o resto"] }
+  ],
+  "como-renegociar-dividas-desenrola": [
+    { "titulo": "Descubra o que você deve", "texto": "O Registrato, do Banco Central, é gratuito e mostra seus empréstimos, financiamentos e cartões em todos os bancos. O acesso é com a conta gov.br." },
+    { "titulo": "Coloque em ordem", "itens": ["Primeiro: aluguel, água, luz, casa e carro", "Depois: cartão rotativo e cheque especial", "Por último: as dívidas com juros menores"] },
+    { "titulo": "O que pedir ao credor", "itens": ["O valor para quitar à vista", "A taxa e o total, se for parcelar", "Tudo por escrito antes de pagar"] },
+    { "titulo": "É golpe se...", "itens": ["Pedem depósito para liberar o desconto", "Mandam link de pagamento por WhatsApp", "Pedem senha ou código de SMS"] }
+  ],
+  "renda-extra-janeiro-ferias-9-formas-online": [
+    { "titulo": "Treinar IA", "texto": "Avaliar respostas e corrigir modelos, também em português. Paga de US$ 5 a US$ 25 por hora. A aprovação pode demorar e tem semana sem tarefa." },
+    { "titulo": "Freelas", "texto": "Workana e 99Freelas: você define o preço, de R$ 30 a R$ 150 por hora. É a que mais cresce com o tempo, porque o cliente volta." },
+    { "titulo": "Testar sites", "texto": "No Userfeel, você navega falando o que pensa e recebe US$ 10 por teste de 10 a 20 minutos. São de 1 a 3 testes por semana." },
+    { "titulo": "Pesquisas pagas", "texto": "De R$ 50 a R$ 150 por mês, só pelo celular. É pouco, e serve para as horas mortas." },
+    { "titulo": "Revenda sem estoque", "texto": "Você divulga pelo WhatsApp, a plataforma envia e você fica com 20% a 40% de cada venda." },
+    { "titulo": "Fuja se pedirem dinheiro", "texto": "Nenhuma dessas rendas exige investimento inicial. Se cobrarem para liberar tarefa, cadastro ou pagamento, é golpe." }
+  ],
+  "salario-minimo-2027-valor-previsto-o-que-muda": [
+    { "titulo": "R$ 1.743", "texto": "É o valor anunciado pelo governo em 18/12, R$ 122 a mais que em 2026. Vale a partir de 1º de janeiro de 2027." },
+    { "titulo": "Quanto cai na conta", "texto": "Quem ganha o mínimo recebe R$ 1.612,27 depois do desconto do INSS. Por dia, são R$ 58,10. Por hora, R$ 8,30." },
+    { "titulo": "MEI: o DAS sobe", "itens": ["Comércio ou indústria: R$ 88,15", "Serviços: R$ 92,15", "Comércio e serviços: R$ 93,15"] },
+    { "titulo": "O que sobe junto", "itens": ["Piso do seguro-desemprego", "BPC/LOAS", "Aposentadoria de um salário mínimo", "Teto do abono do PIS/Pasep"] }
+  ],
+  "cardapio-digital-pedidos-whatsapp": [
+    { "titulo": "Não é um PDF", "texto": "Cardápio digital é uma página com carrinho: o cliente escolhe o produto, vê o total com a taxa de entrega e finaliza o pedido." },
+    { "titulo": "Teste como cliente", "itens": ["Um pedido de entrega, com troco", "Um de retirada, pago por Pix", "Um abaixo do pedido mínimo"] },
+    { "titulo": "Onde divulgar o link", "itens": ["Bio e destaque do Instagram", "Status do WhatsApp, todo dia", "Resposta rápida no WhatsApp Business", "Perfil da empresa no Google", "QR code na embalagem"] },
+    { "titulo": "Olhe os números", "texto": "Uma vez por semana, veja quantos pedidos vieram pelo link, o ticket médio e os horários de pico." }
+  ]
+}

@@ -5,16 +5,20 @@
 // Variáveis:
 //   META_PAGE_TOKEN  token de acesso da Página do Facebook (segredo). Página e Instagram são descobertos por ele.
 //   MODO             "publicar" (padrão) ou "teste" (não posta nada, só mostra)
-//   PLATAFORMAS      "facebook,instagram,facebook_reels,instagram_reels" (padrão; *_reels = vídeo vertical gerado da imagem)
+//   POSTIZ_API_KEY   chave da API do Postiz (segredo, opcional). Com ela e o Instagram conectado no Postiz,
+//                    o Instagram sai pelo Postiz; sem ela, sai direto pela Meta, como o Facebook.
+//   POSTIZ_URL       endereço do Postiz (padrão https://postiz.webmedula.com.br)
+//   PLATAFORMAS      "facebook,facebook_reels,instagram_carrossel,instagram_reels" (padrão; "instagram" = imagem única)
 //   ITEM             id de um item específico para postar agora (opcional)
 //   FILA_URL         padrão https://rendaonline.org/social/fila.json
 import { readFileSync, writeFileSync, appendFileSync, statSync } from 'node:fs';
-import { gerarReel, temFfmpeg } from './reel.mjs';
+import { baixarVideo, gerarReel, gerarReelCenas, temFfmpeg } from './reel.mjs';
+import { conectarPostiz } from './postiz.mjs';
 
 const GRAPH = `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || 'v23.0'}`;
 const TOKEN = (process.env.META_PAGE_TOKEN || '').trim();
 const MODO = process.env.MODO === 'teste' ? 'teste' : 'publicar';
-const PLATAFORMAS = (process.env.PLATAFORMAS || 'facebook,instagram,facebook_reels,instagram_reels').split(',').map((s) => s.trim()).filter(Boolean);
+const PLATAFORMAS = (process.env.PLATAFORMAS || 'facebook,facebook_reels,instagram_carrossel,instagram_reels').split(',').map((s) => s.trim()).filter(Boolean);
 const ITEM = (process.env.ITEM || '').trim();
 const FILA_URL = process.env.FILA_URL || 'https://rendaonline.org/social/fila.json';
 const ESTADO = process.env.ESTADO || 'social/publicados.json';
@@ -29,9 +33,10 @@ const JANELA = { inicio: 8, fim: 21 }; // horas de Brasília (posta das 8h às 2
 const RITMO = {
   facebook: { porDia: 2, intervaloH: 5 },
   instagram: { porDia: 1, intervaloH: 10 },
-  // Reels: 1 por dia, das 11h às 20h, que é o formato que chega a quem não segue a página.
+  instagram_carrossel: { porDia: 1, intervaloH: 20, inicio: 8, fim: 13 },
+  // Instagram: carrossel de manhã e Reel no fim do dia. Reels: 1 por dia, é o formato que chega a quem não segue a página.
   facebook_reels: { porDia: 1, intervaloH: 20, inicio: 11, fim: 20 },
-  instagram_reels: { porDia: 1, intervaloH: 20, inicio: 11, fim: 20 },
+  instagram_reels: { porDia: 1, intervaloH: 20, inicio: 17, fim: 21 },
 };
 const horaBrasilia = (t) => new Date(t - 3 * 3600000).getUTCHours();
 const diaBrasilia = (t) => new Date(t - 3 * 3600000).toISOString().slice(0, 10);
@@ -80,6 +85,34 @@ function escolher(itens, feitos, agora) {
   return antigos[0];
 }
 
+const kitValido = (item, agora) => item.kit && (!item.kit.ate || diaBrasilia(agora) <= item.kit.ate);
+
+/** O que cada formato usa: o kit feito à mão enquanto vale, senão o gerado pelo site. */
+function material(plat, item, agora) {
+  const kit = kitValido(item, agora) ? item.kit : undefined;
+  const reel = plat.endsWith('_reels');
+  const usaKit = kit && (reel ? kit.video : plat === 'instagram_carrossel');
+  return {
+    imagens: plat === 'instagram_carrossel' ? (kit?.carrossel ?? item.carrossel) : [item.imagens.instagram],
+    video: reel ? kit?.video : undefined,
+    cenas: reel ? item.carrossel : undefined,
+    // A legenda do kit é do Instagram ("link na bio"); no Facebook vai a legenda com o link.
+    legenda: plat.startsWith('instagram') ? (usaKit ? kit.legenda : item.legendas.instagram) : item.legendas.facebook,
+  };
+}
+
+/** Só o que ainda vale na data e, no carrossel, só o que tem carrossel. */
+function candidatos(plat, itens, estado, agora) {
+  const par = { instagram_reels: 'instagram_carrossel', instagram_carrossel: 'instagram_reels' }[plat];
+  return itens.filter((i) => {
+    if (i.ate && diaBrasilia(agora) > i.ate) return false;
+    if (plat === 'instagram_carrossel' && !material(plat, i, agora).imagens) return false;
+    // O mesmo assunto não sai em carrossel e Reel na mesma semana.
+    const outro = par && Date.parse(estado[par]?.[i.id]);
+    return !(outro && agora - outro < 7 * DIA);
+  });
+}
+
 async function imagemNoAr(url) {
   const r = await fetch(url, { method: 'HEAD' });
   return r.ok && (r.headers.get('content-type') || '').includes('image/jpeg');
@@ -90,14 +123,27 @@ async function postarFacebook(pageId, item) {
   return r.post_id || r.id;
 }
 
-async function postarInstagram(igId, item) {
-  const c = await graph(`${igId}/media`, { image_url: item.imagens.instagram, caption: item.legendas.instagram }, 'POST');
-  for (let t = 0; t < 20; t++) {
-    const s = await graph(c.id, { fields: 'status_code' });
-    if (s.status_code === 'FINISHED') break;
-    if (s.status_code === 'ERROR') throw new Error('o Instagram recusou a imagem');
-    await new Promise((ok) => setTimeout(ok, 3000));
+async function esperarContainer(id, oque) {
+  for (let t = 0; ; t++) {
+    const s = await graph(id, { fields: 'status_code,status' });
+    if (s.status_code === 'FINISHED') return;
+    if (s.status_code === 'ERROR') throw new Error(`o Instagram recusou ${oque} (${s.status || 'sem detalhe'})`);
+    if (t > 60) throw new Error(`o Instagram demorou demais para processar ${oque}`);
+    await new Promise((ok) => setTimeout(ok, 5000));
   }
+}
+
+async function postarInstagram(igId, imagens, legenda) {
+  let c;
+  if (imagens.length === 1) {
+    c = await graph(`${igId}/media`, { image_url: imagens[0], caption: legenda }, 'POST');
+  } else {
+    const filhos = [];
+    for (const image_url of imagens) filhos.push((await graph(`${igId}/media`, { image_url, is_carousel_item: 'true' }, 'POST')).id);
+    for (const f of filhos) await esperarContainer(f, 'uma imagem do carrossel');
+    c = await graph(`${igId}/media`, { media_type: 'CAROUSEL', children: filhos.join(','), caption: legenda }, 'POST');
+  }
+  await esperarContainer(c.id, 'a postagem');
   const p = await graph(`${igId}/media_publish`, { creation_id: c.id }, 'POST');
   return p.id;
 }
@@ -124,25 +170,33 @@ async function postarFacebookReel(pageId, item, video) {
   return ini.video_id;
 }
 
-async function postarInstagramReel(igId, item, video) {
+async function postarInstagramReel(igId, legenda, video) {
   const c = await graph(`${igId}/media`, {
-    media_type: 'REELS', upload_type: 'resumable', caption: item.legendas.instagram, share_to_feed: 'true',
+    media_type: 'REELS', upload_type: 'resumable', caption: legenda, share_to_feed: 'true',
   }, 'POST');
   await enviarVideo(c.uri || `https://rupload.facebook.com/ig-api-upload/${GRAPH.split('/').pop()}/${c.id}`, video);
-  for (let t = 0; ; t++) {
-    const s = await graph(c.id, { fields: 'status_code,status' });
-    if (s.status_code === 'FINISHED') break;
-    if (s.status_code === 'ERROR') throw new Error(`o Instagram recusou o vídeo (${s.status || 'sem detalhe'})`);
-    if (t > 60) throw new Error('o Instagram demorou demais para processar o vídeo');
-    await new Promise((ok) => setTimeout(ok, 5000));
-  }
+  await esperarContainer(c.id, 'o vídeo');
   const p = await graph(`${igId}/media_publish`, { creation_id: c.id }, 'POST');
   return p.id;
 }
 
+// O site às vezes demora a responder: tenta 3 vezes antes de desistir.
+async function lerFila() {
+  for (let t = 1; ; t++) {
+    try {
+      const r = await fetch(`${FILA_URL}?t=${Date.now()}`);
+      if (!r.ok) throw new Error(`fila.json respondeu ${r.status}`);
+      return await r.json();
+    } catch (e) {
+      if (t === 3) throw e;
+      await new Promise((ok) => setTimeout(ok, t * 10000));
+    }
+  }
+}
+
 async function main() {
   const estado = JSON.parse(readFileSync(ESTADO, 'utf8'));
-  const fila = await (await fetch(`${FILA_URL}?t=${Date.now()}`)).json();
+  const fila = await lerFila();
   const itens = fila.itens;
   const agora = Date.now();
   log(`## Redes sociais (${MODO})`);
@@ -171,32 +225,49 @@ async function main() {
     }
   }
 
+  // Instagram pelo Postiz quando estiver configurado; senão, direto pela Meta.
+  let postiz;
+  if (PLATAFORMAS.some((p) => p.startsWith('instagram'))) {
+    try {
+      postiz = await conectarPostiz();
+      log(`Instagram via: ${postiz ? `Postiz (${postiz.nome})` : 'Meta direto (POSTIZ_API_KEY não configurada)'}.`);
+    } catch (e) {
+      log(`Instagram via: Meta direto (Postiz indisponível: ${e.message}).`);
+      console.log(`::warning::Postiz: ${e.message}. O Instagram saiu direto pela Meta.`);
+    }
+  }
+
   let falhas = 0;
   for (const plat of PLATAFORMAS) {
     estado[plat] ??= {};
     const espera = ITEM || MODO === 'teste' ? '' : foraDoRitmo(plat, estado[plat], agora);
     if (espera) { log(''); log(`### ${plat}`); log(`Aguardando: ${espera}.`); continue; }
-    const item = escolher(itens, estado[plat], agora);
+    const item = escolher(ITEM ? itens : candidatos(plat, itens, estado, agora), estado[plat], agora);
     log('');
     log(`### ${plat}`);
     if (!item) { log('Nada para postar agora.'); continue; }
     log(`Escolhido: **${item.titulo}** (${item.id})`);
     log('```');
-    log(item.legendas[plat.replace('_reels', '')] ?? item.legendas.facebook);
+    const m = material(plat, item, agora);
+    log(m.legenda);
     log('```');
-    log(`Imagem: ${item.imagens.instagram}`);
-    if (!TOKEN || MODO === 'teste') continue;
-    if (plat.startsWith('instagram') && !igId) { log('Pulado: o Instagram não está ligado à Página do Facebook.'); continue; }
+    if (!m.imagens) { log('Pulado: este conteúdo não tem carrossel.'); continue; }
+    log(m.video ? `Vídeo do kit: ${m.video}` : `Imagens (${m.imagens.length}): ${m.imagens[0]}`);
+    const viaPostiz = plat.startsWith('instagram') && postiz;
+    if ((!TOKEN && !viaPostiz) || MODO === 'teste') continue;
+    if (plat.startsWith('instagram') && !viaPostiz && !igId) { log('Pulado: o Instagram não está ligado à Página do Facebook.'); continue; }
     try {
-      if (!(await imagemNoAr(item.imagens.instagram))) throw new Error('a imagem ainda não está no ar (deploy pendente?)');
+      if (!(await imagemNoAr(m.imagens[0]))) throw new Error('a imagem ainda não está no ar (deploy pendente?)');
       let id;
       if (plat.endsWith('_reels')) {
         if (!temFfmpeg()) throw new Error('ffmpeg não está instalado no runner');
-        const video = await gerarReel(item.imagens.instagram);
-        log(`Vídeo gerado (${Math.round(statSync(video).size / 1024)} KB).`);
-        id = plat === 'facebook_reels' ? await postarFacebookReel(pageId, item, video) : await postarInstagramReel(igId, item, video);
+        const video = m.video ? await baixarVideo(m.video) : m.cenas ? await gerarReelCenas(m.cenas) : await gerarReel(item.imagens.instagram);
+        log(`Vídeo pronto (${Math.round(statSync(video).size / 1024)} KB).`);
+        if (plat === 'facebook_reels') id = await postarFacebookReel(pageId, item, video);
+        else id = viaPostiz ? await postiz.postar([video], m.legenda) : await postarInstagramReel(igId, m.legenda, video);
       } else {
-        id = plat === 'facebook' ? await postarFacebook(pageId, item) : await postarInstagram(igId, item);
+        if (plat === 'facebook') id = await postarFacebook(pageId, item);
+        else id = viaPostiz ? await postiz.postar(m.imagens, m.legenda) : await postarInstagram(igId, m.imagens, m.legenda);
       }
       estado[plat][item.id] = new Date().toISOString();
       log(`✅ Publicado (id ${id}).`);
