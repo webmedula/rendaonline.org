@@ -6,7 +6,7 @@ name: Redes sociais (Facebook e Instagram)
 on:
   schedule:
     # De hora em hora no horário comercial: o GitHub atrasa os agendamentos, então quem decide se posta é o script
-    # (janela 8h-21h59 de Brasília; por dia: 1 imagem + 1 Reel no Instagram, 2 imagens + 1 Reel no Facebook).
+    # (janela 8h-21h59 de Brasília; por dia: 1 carrossel + 1 Reel no Instagram, 2 imagens + 1 Reel no Facebook).
     - cron: '17 0,11-23 * * *' # 8h17 às 21h17 de Brasília
   workflow_dispatch:
     inputs:
@@ -16,8 +16,8 @@ on:
         options: [teste, publicar]
         default: teste
       plataformas:
-        description: 'facebook,instagram,facebook_reels,instagram_reels'
-        default: 'facebook,instagram,facebook_reels,instagram_reels'
+        description: 'facebook,facebook_reels,instagram_carrossel,instagram_reels'
+        default: 'facebook,facebook_reels,instagram_carrossel,instagram_reels'
       item:
         description: 'id de um conteúdo específico (opcional, ver /social/fila.json)'
         required: false
@@ -45,8 +45,10 @@ jobs:
       - name: Postar
         env:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          # Opcional: com a chave, o Instagram é postado pelo Postiz (scripts/social/postiz.mjs).
+          POSTIZ_API_KEY: ${{ secrets.POSTIZ_API_KEY }}
           MODO: ${{ inputs.modo || 'publicar' }}
-          PLATAFORMAS: ${{ inputs.plataformas || 'facebook,instagram,facebook_reels,instagram_reels' }}
+          PLATAFORMAS: ${{ inputs.plataformas || 'facebook,facebook_reels,instagram_carrossel,instagram_reels' }}
           ITEM: ${{ inputs.item }}
         run: node scripts/social/publicar.mjs
 

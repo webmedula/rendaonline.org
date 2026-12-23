@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import satori from 'satori';
 import sharp from 'sharp';
-import { FORMATOS, type Formato, type SocialItem } from './social';
+import { FORMATOS, type Formato, type Slide, type SocialItem } from './social';
 
 const root = process.cwd();
 const fonte = (peso: number) =>
@@ -125,6 +125,72 @@ function layout(i: SocialItem, f: Formato): Node {
       h('div', { display: 'flex', flexDirection: 'column', width: inner, gap: og ? 28 : 56 }, og ? [rodape] : [botao, rodape]),
     ]
   );
+}
+
+const LOGO_VERDE = `data:image/png;base64,${readFileSync(join(root, 'public/logo.png')).toString('base64')}`;
+
+/** Página do carrossel: 1 = capa, do meio = conteúdo, última = chamada. */
+function layoutCarrossel(i: SocialItem, n: number): Node {
+  const { width, height } = FORMATOS.instagram;
+  const slides = i.slides ?? [];
+  const total = slides.length + 2;
+  const pad = 84;
+  const inner = width - pad * 2;
+  const escuro = n === 1 || n === total;
+  const s: Slide = escuro ? { titulo: '' } : slides[n - 2];
+  const topo = h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: inner }, [
+    h('img', { width: 260, height: 82 }, undefined, { src: escuro ? LOGO : LOGO_VERDE }),
+    h('div', { display: 'flex', fontSize: 32, fontWeight: 600, color: escuro ? TEXTO_CLARO : '#5c7a6e' }, `${n}/${total}`),
+  ]);
+  const rodape = (t: string) =>
+    h('div', { display: 'flex', width: inner, fontSize: 34, fontWeight: 800, color: escuro ? VERDE_CLARO : VERDE }, t);
+
+  let meio: Node[];
+  if (escuro) {
+    const titulo = n === 1 ? cortar(i.titulo, 95) : 'Quer ver tudo com calma?';
+    const sub = n === 1 ? cortar(i.subtitulo, 140) : `${i.cta}: link na bio do @rendaonlineorg. É grátis.`;
+    meio = [
+      h('div', { display: 'flex', width: inner, color: '#fff', fontSize: tamanhoTitulo(titulo, 'instagram'), fontWeight: 800, lineHeight: 1.08, letterSpacing: -1 }, titulo),
+      h('div', { display: 'flex', width: inner, color: TEXTO_CLARO, fontSize: 42, fontWeight: 600, lineHeight: 1.35, marginTop: 36 }, sub),
+    ];
+  } else {
+    const item = (t: string) =>
+      h('div', { display: 'flex', width: inner, marginTop: 30 }, [
+        h('div', { display: 'flex', width: 20, height: 20, marginTop: 18, borderRadius: 6, background: VERDE_CLARO }),
+        h('div', { display: 'flex', width: inner - 52, marginLeft: 32, fontSize: 42, fontWeight: 600, lineHeight: 1.3, color: '#12352a' }, t),
+      ]);
+    const texto = s.texto ? cortar(s.texto, 330) : '';
+    meio = [
+      h('div', { display: 'flex', width: inner, color: VERDE_ESCURO, fontSize: s.titulo.length > 42 ? 62 : 76, fontWeight: 800, lineHeight: 1.12, letterSpacing: -1 }, s.titulo),
+      ...(s.itens
+        ? [h('div', { display: 'flex', flexDirection: 'column', width: inner, marginTop: 14 }, s.itens.map(item))]
+        : [h('div', { display: 'flex', width: inner, marginTop: 40, fontSize: texto.length > 200 ? 44 : 50, fontWeight: 600, lineHeight: 1.42, color: '#12352a' }, texto)]),
+    ];
+  }
+  return h(
+    'div',
+    {
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      width: inner,
+      height: height - pad * 2,
+      padding: pad,
+      backgroundImage: escuro ? `linear-gradient(160deg, ${VERDE} 0%, ${VERDE_ESCURO} 100%)` : 'linear-gradient(200deg, #d9f5e8 0%, #faf7f0 40%)',
+      fontFamily: 'Montserrat',
+    },
+    [
+      topo,
+      h('div', { display: 'flex', flexDirection: 'column', width: inner }, meio),
+      rodape(n === 1 ? 'Arraste para o lado »' : n === total ? 'Salve e mande para quem precisa' : '@rendaonlineorg'),
+    ]
+  );
+}
+
+export async function renderCarrossel(i: SocialItem, n: number): Promise<Buffer> {
+  const { width, height } = FORMATOS.instagram;
+  const svg = await satori(layoutCarrossel(i, n) as any, { width, height, fonts: FONTES });
+  return sharp(Buffer.from(svg)).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
 }
 
 const memo = new Map<string, Promise<Buffer>>();
